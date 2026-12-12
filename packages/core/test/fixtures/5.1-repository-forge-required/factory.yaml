@@ -1,0 +1,11 @@
+schemaVersion: "0.1"
+name: test
+codeForges: [github, gitlab]
+repositories:
+  - owner: acme
+    name: app
+  - owner: acme
+    name: lib
+    codeForge: gitlab
+workerDefaults:
+  model: test-model

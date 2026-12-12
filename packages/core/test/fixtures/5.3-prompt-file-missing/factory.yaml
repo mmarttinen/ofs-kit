@@ -1,0 +1,20 @@
+schemaVersion: "0.1"
+name: test
+repositories: []
+workerDefaults:
+  model: test-model
+blueprint:
+  worker: foreman
+  start:
+    to: a
+  stages:
+    a:
+      worker: foreman
+      prompt:
+        file: stages/missing.md
+      to: b
+    b:
+      worker: foreman
+      prompt:
+        file: ../outside.md
+      to: end

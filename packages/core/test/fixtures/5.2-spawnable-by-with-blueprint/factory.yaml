@@ -1,0 +1,14 @@
+schemaVersion: "0.1"
+name: test
+repositories: []
+workerDefaults:
+  model: test-model
+blueprint:
+  worker: foreman
+  start:
+    to: build
+  stages:
+    build:
+      worker: foreman
+      prompt: Build it.
+      to: end

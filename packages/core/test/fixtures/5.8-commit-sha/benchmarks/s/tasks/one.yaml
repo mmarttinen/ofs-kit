@@ -1,0 +1,9 @@
+title: A task
+prompt: Do it.
+successCriteria: It is done.
+startingRepoRefs:
+  - github:acme/app@main
+  - codeForge: github
+    owner: acme
+    repo: app
+    ref: abc123

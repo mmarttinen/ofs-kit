@@ -18,12 +18,15 @@ const SCHEMA_DIR = new URL("../schemas/", import.meta.url);
 
 let validators: Map<SchemaKind, ValidateFunction> | undefined;
 
+/** Every schema object that ajv compiles on its own (roots and $defs), named `file#/$defs/name`. */
+const roots = new Map<object, string>();
+
 function getValidator(kind: SchemaKind): ValidateFunction {
   if (!validators) {
     // strictTypes is an ajv lint, not part of JSON Schema; the OFS schemas use
     // valid patterns it flags (for example `required` inside `not`).
-    // inlineRefs: false keeps $defs names in error schema paths, which the
-    // code mapping below relies on.
+    // inlineRefs: false makes every $defs entry its own compiled schema, so an
+    // error's schemaPath is relative to a known root (see errorOrigin).
     const ajv = new Ajv2020({
       allErrors: true,
       verbose: true,
@@ -34,9 +37,11 @@ function getValidator(kind: SchemaKind): ValidateFunction {
     });
     // The vendored schemas have no $id; they reference each other by file name.
     for (const name of readdirSync(SCHEMA_DIR)) {
-      if (name.endsWith(".schema.json")) {
-        ajv.addSchema(JSON.parse(readFileSync(new URL(name, SCHEMA_DIR), "utf8")), name);
-      }
+      if (!name.endsWith(".schema.json")) continue;
+      const schema = JSON.parse(readFileSync(new URL(name, SCHEMA_DIR), "utf8")) as { $defs?: Record<string, object> };
+      roots.set(schema, `${name}#`);
+      for (const [def, value] of Object.entries(schema.$defs ?? {})) roots.set(value, `${name}#/$defs/${def}`);
+      ajv.addSchema(schema, name);
     }
     validators = new Map();
     for (const k of ["factory", "worker", "automation", "runner", "webhook", "scorer", "benchmark-suite", "benchmark-task"] as const) {
@@ -44,6 +49,22 @@ function getValidator(kind: SchemaKind): ValidateFunction {
     }
   }
   return validators.get(kind)!;
+}
+
+/**
+ * Names the schema location an error comes from, such as
+ * `automation.schema.json#/$defs/trigger/allOf/0/then`. ajv's schemaPath is
+ * relative to whichever root was compiled, so find the root from which that
+ * path leads to the error's parentSchema object.
+ */
+function errorOrigin(e: ErrorObject): string {
+  const segs = e.schemaPath.replace(/^#\/?/, "").split("/").filter(Boolean).slice(0, -1);
+  for (const [root, name] of roots) {
+    let cur: unknown = root;
+    for (const s of segs) cur = (cur as Record<string, unknown> | undefined)?.[s.replace(/~1/g, "/").replace(/~0/g, "~")];
+    if (cur === e.parentSchema) return segs.length ? `${name}/${segs.join("/")}` : name;
+  }
+  return e.schemaPath;
 }
 
 const isWithin = (pointer: string, base: string) => pointer === base || pointer.startsWith(base + "/");
@@ -62,38 +83,39 @@ function pruneErrors(errors: ErrorObject[]): ErrorObject[] {
       for (let j = i - 1; j >= 0 && isWithin(errors[j]!.instancePath, e.instancePath); j--) drop.add(j);
     }
     if (e.keyword === "propertyNames") {
-      // The name schema's own errors repeat the propertyNames error.
-      for (let j = i - 1; j >= 0 && errors[j]!.propertyName !== undefined; j--) drop.add(j);
+      // The name schema's own errors, just before, repeat the propertyNames error.
+      for (let j = i - 1; j >= 0 && errors[j]!.instancePath === e.instancePath; j--) drop.add(j);
     }
   });
   return errors.filter((_, i) => !drop.has(i));
 }
 
 function codeFor(kind: SchemaKind, e: ErrorObject): Code {
-  const p = e.schemaPath;
   if (e.keyword === "additionalProperties") return "OFS-1-unknown-key";
-  if (p.includes("/$defs/modelXorHarness")) return "OFS-4-model-xor-harness";
+  const o = errorOrigin(e);
+  if (o.startsWith("common.schema.json#/$defs/modelXorHarness")) return "OFS-4-model-xor-harness";
   switch (kind) {
     case "factory":
       if (e.instancePath === "/schemaVersion") return "OFS-1-schema-version";
-      if (e.keyword === "propertyNames" && p.includes("/$defs/blueprintStages/")) return "OFS-5.3-stage-name-invalid";
-      if (p.startsWith("factory.schema.json#/$defs/blueprintStage/oneOf")) return "OFS-5.3-stage-kind";
+      if (o.startsWith("factory.schema.json#/$defs/blueprintStageName") || (o === "factory.schema.json#/$defs/blueprintStages" && e.keyword === "propertyNames")) return "OFS-5.3-stage-name-invalid";
+      if (o === "factory.schema.json#/$defs/blueprintStage" && e.keyword === "oneOf") return "OFS-5.3-stage-kind";
       break;
     case "automation":
-      if (p.startsWith("#/allOf/1/")) return "OFS-5.4-stage-overrides";
-      if (p.includes("/$defs/trigger/allOf/")) return "OFS-5.4-schedule";
+      if (o.startsWith("automation.schema.json#/allOf/1")) return "OFS-5.4-stage-overrides";
+      if (o.startsWith("automation.schema.json#/$defs/trigger/allOf")) return "OFS-5.4-schedule";
       break;
     case "runner":
-      if (p.startsWith("#/allOf/") || isWithin(e.instancePath, "/platform/linux") && e.keyword === "required") return "OFS-5.5-platform";
+      if (o.startsWith("runner.schema.json#/allOf") || (o.startsWith("runner.schema.json#/properties/platform/properties/linux") && e.keyword === "required")) return "OFS-5.5-platform";
       break;
     case "webhook":
-      if (p.startsWith("#/allOf/")) return "OFS-5.6-signature-scheme";
+      if (o.startsWith("webhook.schema.json#/allOf")) return "OFS-5.6-signature-scheme";
       break;
     case "scorer":
-      if (p.startsWith("#/oneOf")) return "OFS-5.7-target";
+      if (o === "scorer.schema.json#" && e.keyword === "oneOf") return "OFS-5.7-target";
       break;
     case "benchmark-suite":
-      if (p.startsWith("#/oneOf")) return "OFS-5.8-target";
+      if (o === "benchmark-suite.schema.json#" && e.keyword === "oneOf") return "OFS-5.8-target";
+      if (e.instancePath === "/tasks" && e.keyword === "uniqueItems") return "OFS-5.8-task-unlisted";
       break;
     case "benchmark-task":
       if (e.instancePath.startsWith("/startingRepoRefs/") && e.keyword === "oneOf") return "OFS-5.8-commit-sha";

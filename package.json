@@ -11,7 +11,7 @@
   "scripts": {
     "build": "pnpm run sync-schemas && tsc -b",
     "sync-schemas": "node scripts/sync-schemas.mjs",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && tsc -p tsconfig.test.json",
     "test": "pnpm run sync-schemas && vitest run",
     "clean": "tsc -b --clean",
     "changeset": "changeset",

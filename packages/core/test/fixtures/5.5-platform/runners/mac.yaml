@@ -1,0 +1,4 @@
+platform:
+  os: macos
+  linux:
+    dockerImage: node:22

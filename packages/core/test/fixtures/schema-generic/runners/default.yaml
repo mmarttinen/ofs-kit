@@ -1,0 +1,6 @@
+platform:
+  linux:
+    dockerImage: node:22
+instanceShape:
+  vcpus: 0
+  memoryGb: 4

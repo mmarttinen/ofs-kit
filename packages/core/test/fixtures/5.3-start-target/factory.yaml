@@ -1,0 +1,24 @@
+schemaVersion: "0.1"
+name: test
+repositories: []
+workerDefaults:
+  model: test-model
+blueprint:
+  worker: foreman
+  start:
+    to:
+      - stage: end
+        when: nothing to do
+      - stage: inner
+        when: always
+  stages:
+    outer:
+      worker: helper
+      start:
+        to: inner
+      stages:
+        inner:
+          worker: helper
+          prompt: Inner.
+          to: end
+      to: end
