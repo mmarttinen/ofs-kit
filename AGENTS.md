@@ -127,6 +127,12 @@ exact bytes matter (CRLF, invalid UTF-8), add it to `.gitattributes` with
 
 - Conventional commits (`feat(core): ...`, `fix(cli): ...`, `docs: ...`).
 - Small PRs, each with tests for what it changes.
+- Merge PRs into `main` with a merge commit, not "Squash and merge" or
+  "Rebase and merge": the individual commits are the audit trail of agent
+  work. Before merging, keeping your own PR branch current is fine: rebase it
+  onto `main` and push with `--force-with-lease`, or merge `main` into it.
+  Never rewrite someone else's branch or anything already on `main`.
+  `git log --first-parent main` shows one line per merged PR.
 - A change to a published package needs a changeset (`pnpm changeset`).
 - Packages publish to npmjs under the `@ofs-kit` organization, with
   `publishConfig.access: "public"` (the organization is on the free plan).
