@@ -33,6 +33,9 @@ Roadmap (each milestone ends with an npm release):
   it before touching validation.
 - Never invent OFS fields. ofs-kit-only settings go under the `x-ofs-kit`
   extension key.
+- `docs/brief.md` is the original project brief: the Claude Code mapping
+  table, CLI commands and milestone done criteria. It is planning context,
+  kept verbatim and not updated; this file and the spec win over it.
 - To move the spec pin: update the submodule, run `pnpm test`, and record any
   new rules or disagreements in `docs/spec-notes.md`.
 
@@ -59,6 +62,7 @@ runs the same three.
 | `packages/harness-claude-code` (`@ofs-kit/claude-code`) | Not created yet (M2). The only package that may depend on `@anthropic-ai/claude-agent-sdk` |
 | `vendor/open-factory-spec` | The spec submodule. Never edit it |
 | `docs/spec-notes.md` | Rule → error code reference |
+| `docs/brief.md` | Original project brief (historical, not updated) |
 
 Package boundary: **core must never import another `@ofs-kit` package**; a
 test enforces it. Design the `Harness` interface from what Claude Code
