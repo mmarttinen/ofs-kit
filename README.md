@@ -29,11 +29,12 @@ The first supported coding-agent harness is Claude Code.
 | Package | npm | Contents |
 | --- | --- | --- |
 | [`packages/core`](packages/core) | `@ofs-kit/core` | Loader, validator, resolved model, runtime engine (harness-agnostic) |
-| [`packages/cli`](packages/cli) | `ofs-kit` | The `ofs-kit` command |
+| [`packages/cli`](packages/cli) | `@ofs-kit/cli` | The `ofs-kit` command |
 
 ## Usage
 
 ```sh
+npm install -g @ofs-kit/cli             # or run once: npx @ofs-kit/cli validate
 ofs-kit validate path/to/factory        # human-readable diagnostics, exit 1 on errors
 ofs-kit validate path/to/factory --json # machine-readable diagnostics
 ```

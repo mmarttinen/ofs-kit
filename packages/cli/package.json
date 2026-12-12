@@ -1,5 +1,5 @@
 {
-  "name": "ofs-kit",
+  "name": "@ofs-kit/cli",
   "version": "0.0.0",
   "description": "Command-line toolkit for the Open Factory Spec: validate, compile and run factories locally.",
   "license": "MIT",
