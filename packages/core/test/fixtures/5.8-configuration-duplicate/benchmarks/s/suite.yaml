@@ -1,0 +1,5 @@
+name: suite
+worker: foreman
+configurations:
+  - name: a
+  - name: a

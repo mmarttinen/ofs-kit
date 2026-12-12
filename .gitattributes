@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# Fixtures whose exact bytes are under test.
+packages/core/test/fixtures/valid-crlf/** -text
+packages/core/test/fixtures/3-encoding/** -text

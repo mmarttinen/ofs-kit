@@ -1,0 +1,50 @@
+schemaVersion: "0.1"
+name: test
+codeForges: [github]
+repositories:
+  - owner: acme
+    name: app
+workerDefaults:
+  model: test-model
+secrets: [API_TOKEN]
+networkPolicy: {}
+x-ofs-kit:
+  anything: true
+blueprint:
+  worker: foreman
+  start:
+    to: triage
+  stages:
+    triage:
+      worker: foreman
+      prompt:
+        file: stages/triage.md
+      gates:
+        approve:
+          prompt: Approve the plan?
+          outputs: yes or no
+      to:
+        - stage: work
+          when: approve is yes
+        - stage: end
+          when: approve is no
+    work:
+      worker: lead
+      inputs: The plan.
+      outputs: A pull request.
+      start:
+        to: implement
+      stages:
+        implement:
+          worker: implementer
+          prompt: Implement it.
+          to: review
+        review:
+          worker: lead
+          prompt: Review it.
+          to:
+            - stage: implement
+              when: changes requested
+            - stage: end
+              when: approved
+      to: end

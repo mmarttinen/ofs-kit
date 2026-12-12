@@ -1,0 +1,7 @@
+schemaVersion: "0.1"
+name: test
+repositories:
+  - owner: acme
+    name: app
+workerDefaults:
+  model: test-model

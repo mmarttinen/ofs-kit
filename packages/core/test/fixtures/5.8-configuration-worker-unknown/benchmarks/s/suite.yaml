@@ -1,0 +1,7 @@
+name: suite
+worker: foreman
+configurations:
+  - name: a
+    workers:
+      - worker: ghost
+        model: m

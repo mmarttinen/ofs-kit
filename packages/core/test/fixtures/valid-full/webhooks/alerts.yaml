@@ -1,0 +1,4 @@
+authMode: signature
+signatureScheme: github
+secretName: ALERTS_SECRET
+deliveryIdHeader: X-GitHub-Delivery

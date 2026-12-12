@@ -1,0 +1,8 @@
+schemaVersion: "0.1"
+name: test
+repositories: []
+workerDefaults:
+  model: test-model
+  harness:
+    type: claude-code
+    model: m

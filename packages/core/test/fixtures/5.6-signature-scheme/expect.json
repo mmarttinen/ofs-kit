@@ -1,0 +1,4 @@
+[
+  {"code": "OFS-5.6-signature-scheme", "file": "webhooks/a.yaml", "line": 1},
+  {"code": "OFS-5.6-signature-scheme", "file": "webhooks/b.yaml", "line": 1}
+]

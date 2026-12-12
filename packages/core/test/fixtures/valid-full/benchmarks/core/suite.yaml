@@ -1,0 +1,14 @@
+name: core
+stage: triage
+tasks: [one]
+configurations:
+  - name: a
+    workers:
+      - worker: implementer
+        model: model-a
+  - name: b
+    workers:
+      - worker: implementer
+        harness:
+          type: claude-code
+          model: model-b

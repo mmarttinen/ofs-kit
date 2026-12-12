@@ -1,0 +1,6 @@
+platform:
+  os: linux
+  linux:
+    dockerImage: node:22
+setupCommands:
+  - npm ci

@@ -1,0 +1,26 @@
+{
+  "name": "ofs-kit-monorepo",
+  "private": true,
+  "description": "A toolkit for the Open Factory Spec: validator, compiler and local runtime.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm run sync-schemas && tsc -b",
+    "sync-schemas": "node scripts/sync-schemas.mjs",
+    "typecheck": "tsc -b && tsc -p tsconfig.test.json",
+    "test": "pnpm run sync-schemas && vitest run",
+    "clean": "tsc -b --clean",
+    "changeset": "changeset",
+    "release": "pnpm run build && changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.2.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
