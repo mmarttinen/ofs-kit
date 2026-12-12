@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# Fixtures that test line-ending normalization keep their bytes.
+packages/*/test/fixtures/**/crlf*/** -text
+packages/*/test/fixtures/**/cr-*/** -text

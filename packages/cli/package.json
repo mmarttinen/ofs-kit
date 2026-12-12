@@ -1,0 +1,26 @@
+{
+  "name": "ofs-kit",
+  "version": "0.0.0",
+  "description": "Command-line toolkit for the Open Factory Spec: validate, compile and run factories locally.",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "ofs-kit": "./dist/bin.js" },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "engines": { "node": ">=22" },
+  "publishConfig": { "access": "public" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mmarttinen/ofs-kit.git",
+    "directory": "packages/cli"
+  },
+  "dependencies": {
+    "@ofs-kit/core": "workspace:*",
+    "commander": "^15.1.0"
+  }
+}

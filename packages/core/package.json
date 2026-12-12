@@ -1,0 +1,25 @@
+{
+  "name": "@ofs-kit/core",
+  "version": "0.0.0",
+  "description": "Harness-agnostic core of ofs-kit, a toolkit for the Open Factory Spec: loader, validator and resolved model.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "schemas"],
+  "engines": { "node": ">=22" },
+  "publishConfig": { "access": "public" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mmarttinen/ofs-kit.git",
+    "directory": "packages/core"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "yaml": "^2.9.1"
+  }
+}

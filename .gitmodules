@@ -1,0 +1,3 @@
+[submodule "vendor/open-factory-spec"]
+	path = vendor/open-factory-spec
+	url = https://github.com/warpdotdev/open-factory-spec
