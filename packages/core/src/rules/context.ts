@@ -30,6 +30,10 @@ export interface RuleContext {
   workerNames: Set<string>;
   /** Names of workers whose frontmatter declares workerRole: foreman. */
   foremen: string[];
+  /**
+   * The blueprint, or undefined when factory.yaml has none or failed to parse;
+   * check `factoryData` before reporting that a blueprint is missing.
+   */
   blueprint: Obj | undefined;
   /** Every stage in the blueprint, in document order, nested scopes included. */
   stages: StageInfo[];

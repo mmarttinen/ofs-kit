@@ -11,7 +11,9 @@ export function blueprintRules(ctx: RuleContext): Diagnostic[] {
   if (!bp || !file) return out;
 
   const rootWorker = isStr(bp.worker) ? bp.worker : undefined;
-  if (rootWorker !== undefined && ctx.raw.workers.get(rootWorker)?.data?.workerRole !== "foreman") {
+  const rootFile = rootWorker === undefined ? undefined : ctx.raw.workers.get(rootWorker);
+  // A worker file that failed to parse may well be the foreman: report nothing then.
+  if (rootWorker !== undefined && (!rootFile || rootFile.data) && rootFile?.data?.workerRole !== "foreman") {
     const why = ctx.workerNames.has(rootWorker) ? `worker "${rootWorker}" is not the foreman` : `worker "${rootWorker}" does not exist`;
     out.push(diag("OFS-5.3-root-worker-not-foreman", `blueprint.worker must name the foreman; ${why}`, at(file, ["blueprint", "worker"])));
   }

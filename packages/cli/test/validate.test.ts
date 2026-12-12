@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { runValidate } from "../src/index.js";
+import { readFileSync } from "node:fs";
+import { runValidate, VERSION } from "../src/index.js";
 
 const FIXTURES = join(import.meta.dirname, "../../core/test/fixtures");
 
@@ -29,6 +30,20 @@ describe("ofs-kit validate", () => {
     const result = JSON.parse(output) as { valid: boolean; diagnostics: { code: string; file: string }[] };
     expect(result.valid).toBe(false);
     expect(result.diagnostics.map((d) => d.file)).toEqual(["workers/foreman/worker.md", "workers/second/worker.md"]);
+  });
+
+  it("prints JSON and exits 2 when the root cannot be read", async () => {
+    let output = "";
+    const code = await runValidate(join(FIXTURES, "no-such-dir"), { json: true }, (s) => (output += s));
+    expect(code).toBe(2);
+    const result = JSON.parse(output) as { valid: boolean; error: string };
+    expect(result.valid).toBe(false);
+    expect(result.error).toMatch(/ENOENT/);
+  });
+
+  it("reports the version from the CLI's package.json", () => {
+    const pkg = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8")) as { version: string };
+    expect(VERSION).toBe(pkg.version);
   });
 
   it("exits 0 with warnings only", async () => {

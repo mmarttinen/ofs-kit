@@ -15,8 +15,9 @@ export function scorerRules(ctx: RuleContext): Diagnostic[] {
       if (isStr(w) && !ctx.workerNames.has(w)) out.push(diag("OFS-5.7-worker-unknown", `Worker "${w}" has no workers/${w}/worker.md`, at(f, ["workers", i])));
     });
     if ("stages" in d && !ctx.blueprint) {
-      out.push(diag("OFS-5.7-stage-without-blueprint", "Scorer targets stages but factory.yaml has no blueprint", at(f, ["stages"], true)));
-    } else {
+      // Without factory.yaml data we cannot tell whether a blueprint exists.
+      if (ctx.factoryData) out.push(diag("OFS-5.7-stage-without-blueprint", "Scorer targets stages but factory.yaml has no blueprint", at(f, ["stages"], true)));
+    } else if (ctx.blueprint) {
       asArray(d.stages).forEach((s, i) => {
         if (isStr(s) && !ctx.stageNames.has(s)) out.push(diag("OFS-5.7-stage-unknown", `Stage "${s}" does not exist in the blueprint`, at(f, ["stages", i])));
       });

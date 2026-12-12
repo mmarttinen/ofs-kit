@@ -8,8 +8,8 @@ export function automationRules(ctx: RuleContext): Diagnostic[] {
     const d = f.data;
     if (!d) continue;
     if (isStr(d.stage)) {
-      if (!ctx.blueprint) out.push(diag("OFS-5.4-stage-without-blueprint", `Automation targets stage "${d.stage}" but factory.yaml has no blueprint`, at(f, ["stage"])));
-      else if (!ctx.stageNames.has(d.stage)) out.push(diag("OFS-5.4-stage-unknown", `Stage "${d.stage}" does not exist in the blueprint`, at(f, ["stage"])));
+      if (!ctx.blueprint && ctx.factoryData) out.push(diag("OFS-5.4-stage-without-blueprint", `Automation targets stage "${d.stage}" but factory.yaml has no blueprint`, at(f, ["stage"])));
+      else if (ctx.blueprint && !ctx.stageNames.has(d.stage)) out.push(diag("OFS-5.4-stage-unknown", `Stage "${d.stage}" does not exist in the blueprint`, at(f, ["stage"])));
     }
     if (isStr(d.worker) && !ctx.workerNames.has(d.worker)) {
       out.push(diag("OFS-5.4-worker-unknown", `Worker "${d.worker}" has no workers/${d.worker}/worker.md`, at(f, ["worker"])));

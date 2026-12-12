@@ -74,6 +74,14 @@ const isWithin = (pointer: string, base: string) => pointer === base || pointer.
  * collected just before a failed oneOf/anyOf (ajv appends them immediately
  * before the combinator's own error), and the `if` keyword's summary error,
  * whose `then`/`else` errors are reported on their own.
+ *
+ * Known limit: ajv gives no marker for where a combinator's branch errors
+ * start, so every contiguous earlier error at or below the combinator's
+ * instance path is dropped. An unrelated keyword failing at the same path just
+ * before a oneOf would be hidden too. No OFS 0.1 schema has that shape (the
+ * fixtures would show it); recheck when the spec pin moves. A schemaPath prefix
+ * test would not work instead: branch errors reached through a $ref carry the
+ * referenced schema's path.
  */
 function pruneErrors(errors: ErrorObject[]): ErrorObject[] {
   const drop = new Set<number>();

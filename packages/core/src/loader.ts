@@ -1,6 +1,6 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { diag, type Diagnostic } from "./diagnostics.js";
+import { compareStrings, diag, type Diagnostic } from "./diagnostics.js";
 import { decodeUtf8, normalizeText, parseMarkdownFile, parseYamlFile, type ParsedFile } from "./source.js";
 
 export interface BenchmarkSuiteFiles {
@@ -42,9 +42,21 @@ const RESOURCE_DIRS: Record<string, string> = {
   benchmarks: "suite.yaml",
 };
 
+function errorReason(err: unknown): string {
+  return (err as NodeJS.ErrnoException).code ?? (err instanceof Error ? err.message : String(err));
+}
+
 async function walk(root: string, rel: string, files: Set<string>, dirs: Set<string>, diagnostics: Diagnostic[]) {
-  const entries = await readdir(join(root, rel), { withFileTypes: true });
-  entries.sort((a, b) => a.name.localeCompare(b.name));
+  let entries;
+  try {
+    entries = await readdir(join(root, rel), { withFileTypes: true });
+  } catch (err) {
+    if (rel === "") throw err;
+    dirs.delete(rel); // its contents are unknown, so no "missing manifest" warning either
+    diagnostics.push(diag("OFS-2-unreadable", `Cannot read directory ${rel}/: ${errorReason(err)}`, { file: `${rel}/` }));
+    return;
+  }
+  entries.sort((a, b) => compareStrings(a.name, b.name));
   for (const entry of entries) {
     const path = rel ? `${rel}/${entry.name}` : entry.name;
     if (entry.isSymbolicLink()) {
@@ -84,7 +96,14 @@ export async function loadFactory(root: string): Promise<LoadResult> {
   };
 
   const read = async (path: string, kind: "yaml" | "md"): Promise<ParsedFile> => {
-    const text = decodeUtf8(await readFile(join(root, path)));
+    let bytes: Uint8Array;
+    try {
+      bytes = await readFile(join(root, path));
+    } catch (err) {
+      diagnostics.push(diag("OFS-2-unreadable", `Cannot read file: ${errorReason(err)}`, { file: path }));
+      return { file: path, data: undefined, lineOffset: 0 };
+    }
+    const text = decodeUtf8(bytes);
     if (text === undefined) {
       diagnostics.push(diag("OFS-3-encoding", "File is not valid UTF-8", { file: path }));
       return { file: path, data: undefined, lineOffset: 0 };

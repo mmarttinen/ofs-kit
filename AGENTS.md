@@ -77,6 +77,9 @@ keep positions) → `schema.ts` (ajv against the vendored schemas) →
 
 - Every problem in a factory is a `Diagnostic` returned to the caller; never
   throw for one. Throw only for programmer errors or an unreadable root.
+- When a file fails to parse, rules that depend on it stay quiet rather than
+  report what they cannot know (for example, no "factory.yaml has no
+  blueprint" when factory.yaml is broken). Add a fixture for each such case.
 - Codes live in `CODES` in `packages/core/src/diagnostics.ts`:
   - `OFS-<section>-<slug>` enforces SPEC.md section `<section>`; its
     `specRef` must be `SPEC.md §<section>`.
@@ -98,7 +101,9 @@ Tests enforce each step, so a half-done rule fails CI:
 3. Add a fixture directory `packages/core/test/fixtures/<section>-<slug>/`:
    the smallest factory that breaks only this rule, plus `expect.json`
    listing the exact `code`, `file` and `line` of every diagnostic, warnings
-   included. A valid fixture has `[]`.
+   included. A valid fixture has `[]`. Only if no fixture can trigger the
+   code (git stores no permissions, for example), cover it with a unit test
+   and list it in `UNIT_TESTED` in `test/coverage.test.ts`.
 4. Document the rule in `docs/spec-notes.md`, marking it as an interpretation
    if SPEC.md implies rather than states it.
 

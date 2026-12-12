@@ -78,7 +78,13 @@ function parseYamlMapping(
     diagnostics.push(diag("OFS-3-not-mapping", "Expected a YAML mapping at the top level", pos(contents.range?.[0] ?? 0)));
     return result;
   }
-  result.data = doc.toJS({ maxAliasCount: 100 }) as Record<string, unknown>;
+  try {
+    result.data = doc.toJS({ maxAliasCount: 100 }) as Record<string, unknown>;
+  } catch (err) {
+    // toJS throws when alias expansion exceeds maxAliasCount (a "billion laughs" document).
+    const reason = err instanceof Error ? err.message : String(err);
+    diagnostics.push(diag("OFS-3-yaml-syntax", `Cannot expand YAML aliases: ${reason}`, pos(contents.range?.[0] ?? 0)));
+  }
   return result;
 }
 

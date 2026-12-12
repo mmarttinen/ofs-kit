@@ -8,9 +8,14 @@ const FIXTURES = join(here, "fixtures");
 const SPEC_NOTES = readFileSync(join(here, "../../../docs/spec-notes.md"), "utf8");
 const codes = Object.keys(CODES);
 
+/** Codes no fixture can trigger (git does not store permissions); a unit test covers each. */
+const UNIT_TESTED: Record<string, string> = {
+  "OFS-2-unreadable": "test/loader.test.ts",
+};
+
 describe("code registry", () => {
   it("every code has at least one fixture that expects it", () => {
-    const seen = new Set<string>();
+    const seen = new Set<string>(Object.keys(UNIT_TESTED));
     for (const name of readdirSync(FIXTURES)) {
       const expected = JSON.parse(readFileSync(join(FIXTURES, name, "expect.json"), "utf8")) as { code: string }[];
       for (const e of expected) seen.add(e.code);

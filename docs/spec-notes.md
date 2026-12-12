@@ -13,12 +13,17 @@ and SPEC.md disagree, SPEC.md wins.
 - `OFSKIT-*`: reserved for ofs-kit's own diagnostics. They will never be errors,
   so a factory valid under the spec stays valid under ofs-kit. None exist yet.
 
+A YAML document whose aliases expand past 100 nodes is reported as
+`OFS-3-yaml-syntax` rather than expanded, to guard against alias bombs.
+
 Each diagnostic has `code`, `severity`, `message`, `file` (relative to the
 factory root), `line` and `column` when known, `pointer` (a JSON Pointer into the
 file's YAML), and `specRef`. Every code below has a fixture in
 [`packages/core/test/fixtures/`](../packages/core/test/fixtures) whose
 `expect.json` asserts the exact code, file and line; a test fails if a code
-has no fixture or is missing from this file.
+has no fixture (or, for the few codes no fixture can trigger, a named unit test)
+or is missing from this file. Rules also stay quiet about a file that failed to
+parse: a broken `factory.yaml` does not produce "no blueprint" errors elsewhere.
 
 **Check** says where a rule is enforced:
 
@@ -44,6 +49,7 @@ ofs-kit's own settings will live under `x-ofs-kit`, which the schemas already ac
 | --- | --- | --- |
 | Exactly one `factory.yaml`, at the root | loader | `OFS-2-missing-factory` |
 | Symlinks SHOULD NOT be followed | loader | `OFS-2-symlink` (warning) |
+| Every file and directory in the tree can be read | loader | `OFS-2-unreadable` |
 | `workers/<name>/`, `automations/<name>/`, `scorers/<slug>/` and `benchmarks/<suite>/` hold their manifest | loader | `OFS-2-missing-manifest` (warning) |
 | Workers, automations, runners and webhooks take identity from the path | loader | none: the loader keys resources by path |
 
@@ -51,6 +57,11 @@ ofs-kit's own settings will live under `x-ofs-kit`, which the schemas already ac
 symlinks, not to reject trees containing them. A symlinked file is invisible to
 every other check (for example, a stage prompt file that is a symlink is reported
 missing by `OFS-5.3-prompt-file-missing`).
+
+`OFS-2-unreadable` is an error because ofs-kit cannot vouch for a tree it
+could not read. Only an unreadable factory root is not a diagnostic: the
+command fails with exit code 2. Git does not store permissions, so a unit
+test covers this code instead of a fixture.
 
 `OFS-2-missing-manifest` is a warning because SPEC.md does not say such a
 directory is an error; it is simply not a resource.

@@ -38,6 +38,7 @@ export const CODES = {
   // §2 Directory layout & identity
   "OFS-2-missing-factory": { severity: "error", specRef: "SPEC.md §2", summary: "No factory.yaml at the factory root" },
   "OFS-2-symlink": { severity: "warning", specRef: "SPEC.md §2", summary: "Symlink not followed" },
+  "OFS-2-unreadable": { severity: "error", specRef: "SPEC.md §2", summary: "A file or directory in the factory tree cannot be read" },
   "OFS-2-missing-manifest": { severity: "warning", specRef: "SPEC.md §2", summary: "Resource directory without its manifest file is ignored" },
 
   // §3 File formats
@@ -129,11 +130,16 @@ export function diag(
   return { code, severity: info.severity, message, ...where, specRef: specRef ?? info.specRef };
 }
 
+/** Compares strings by code point, so ordering does not depend on the machine's locale. */
+export function compareStrings(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function compareDiagnostics(a: Diagnostic, b: Diagnostic): number {
   return (
-    (a.file ?? "").localeCompare(b.file ?? "") ||
+    compareStrings(a.file ?? "", b.file ?? "") ||
     (a.line ?? 0) - (b.line ?? 0) ||
     (a.column ?? 0) - (b.column ?? 0) ||
-    a.code.localeCompare(b.code)
+    compareStrings(a.code, b.code)
   );
 }

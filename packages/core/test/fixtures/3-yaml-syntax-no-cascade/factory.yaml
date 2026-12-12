@@ -1,0 +1,6 @@
+schemaVersion: "0.1"
+name: test
+repositories: []
+workerDefaults:
+  model: test-model
+blueprint: [

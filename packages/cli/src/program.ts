@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
 import { Command } from "commander";
-import { VERSION } from "@ofs-kit/core";
 import { runValidate } from "./validate.js";
+
+/** The CLI's own version, read from its package.json (changesets bumps only that file). */
+export const VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
 
 export function createProgram(): Command {
   const program = new Command()

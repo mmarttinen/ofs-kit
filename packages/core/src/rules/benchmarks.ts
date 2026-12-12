@@ -18,8 +18,8 @@ export function benchmarkRules(ctx: RuleContext): Diagnostic[] {
       out.push(diag("OFS-5.8-worker-unknown", `Worker "${d.worker}" has no workers/${d.worker}/worker.md`, at(suite, ["worker"])));
     }
     if (isStr(d.stage)) {
-      if (!ctx.blueprint) out.push(diag("OFS-5.8-stage-without-blueprint", `Suite targets stage "${d.stage}" but factory.yaml has no blueprint`, at(suite, ["stage"])));
-      else if (!ctx.stageNames.has(d.stage)) out.push(diag("OFS-5.8-stage-unknown", `Stage "${d.stage}" does not exist in the blueprint`, at(suite, ["stage"])));
+      if (!ctx.blueprint && ctx.factoryData) out.push(diag("OFS-5.8-stage-without-blueprint", `Suite targets stage "${d.stage}" but factory.yaml has no blueprint`, at(suite, ["stage"])));
+      else if (ctx.blueprint && !ctx.stageNames.has(d.stage)) out.push(diag("OFS-5.8-stage-unknown", `Stage "${d.stage}" does not exist in the blueprint`, at(suite, ["stage"])));
     }
 
     const listed = new Set<string>();
