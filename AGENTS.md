@@ -138,6 +138,24 @@ exact bytes matter (CRLF, invalid UTF-8), add it to `.gitattributes` with
   `publishConfig.access: "public"` (the organization is on the free plan).
   Don't publish to GitHub Packages.
 
+## Before asking for a merge
+
+A human merges every PR. Ask only once all of these hold:
+
+1. **Review.** Run the `review-pr` skill (`pr-review-toolkit:review-pr` in
+   Claude Code) on the PR. Fix every finding that holds up, in new commits
+   on the PR branch. For a finding you don't fix, say why in the PR.
+2. **Green CI on the final commit.** Wait for CI on the PR's head commit
+   after the last push; earlier green runs don't count.
+3. **Review summary in the PR.** Add a comment listing what the review found,
+   what was fixed (with commit hashes) and what was left, and why.
+4. **Up to date.** The PR merges cleanly into the current `main`; if not,
+   update the branch (see Git and releases) and repeat steps 2 and 3.
+
+Then ask for the merge, stating the head commit that CI passed on. Merge only
+that exact commit (the GitHub merge API's `sha` parameter), so nothing
+unchecked lands.
+
 ## Branding and licensing
 
 - Describe ofs-kit as "a toolkit for the Open Factory Spec" or
