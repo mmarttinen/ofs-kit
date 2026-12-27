@@ -15,7 +15,8 @@ export type RepoMatch<R> = { kind: "match"; repo: R } | { kind: "unknown" } | { 
 
 /**
  * Finds the factory repository a `requiredRepos` entry names. An entry with
- * `codeForge` also matches a repository whose forge is unknown; one without
+ * `codeForge` matches a repository on that forge or, failing that, one whose
+ * forge is unknown; one without
  * `codeForge` is ambiguous when the owner/name exists on several forges.
  */
 export function matchRequiredRepo<R extends { owner?: unknown; name?: unknown; codeForge?: unknown }>(
@@ -25,10 +26,9 @@ export function matchRequiredRepo<R extends { owner?: unknown; name?: unknown; c
 ): RepoMatch<R> {
   const sameName = repos.filter((r) => r.owner === entry.owner && r.name === entry.name);
   if (entry.codeForge !== undefined) {
-    const repo = sameName.find((r) => {
-      const forge = forgeOf(r, forges);
-      return forge === undefined || forge === entry.codeForge;
-    });
+    // An exact forge match wins over a repository whose forge is unknown.
+    const repo =
+      sameName.find((r) => forgeOf(r, forges) === entry.codeForge) ?? sameName.find((r) => forgeOf(r, forges) === undefined);
     return repo ? { kind: "match", repo } : { kind: "unknown" };
   }
   const repo = sameName[0];

@@ -1,0 +1,12 @@
+schemaVersion: "0.1"
+name: resolve-repos-no-forges
+repositories:
+  - owner: acme
+    name: app
+  - owner: acme
+    name: app
+    codeForge: github
+  - owner: acme
+    name: tool
+workerDefaults:
+  model: m

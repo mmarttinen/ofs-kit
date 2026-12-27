@@ -1,0 +1,18 @@
+schemaVersion: "0.1"
+name: resolve-repos
+codeForges: [github, gitlab]
+repositories:
+  - owner: acme
+    name: app
+    codeForge: github
+  - owner: acme
+    name: app
+    codeForge: gitlab
+    x-ofs-kit:
+      mirror: true
+  - owner: acme
+    name: lib
+    codeForge: github
+    deferred: true
+workerDefaults:
+  model: m
