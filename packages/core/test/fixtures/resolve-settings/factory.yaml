@@ -1,0 +1,32 @@
+schemaVersion: "0.1"
+name: resolve-settings
+description: Lists, maps, runners, network policy and repositories.
+codeForges: [github]
+repositories:
+  - owner: acme
+    name: app
+  - owner: acme
+    name: docs
+    deferred: true
+secrets: [A, B, C]
+mcpServers:
+  factory-wide:
+    url: https://factory.example.com/mcp
+networkPolicy:
+  allowedHosts: [example.com]
+cloudProviders:
+  aws:
+    roleArn: arn:aws:iam::123456789012:role/factory
+integrations:
+  - type: slack
+workerDefaults:
+  model: m
+  runner: small
+  secrets: [A]
+  mcpServers:
+    docs:
+      url: https://docs.example.com/mcp
+  x-ofs-kit:
+    note: defaults
+x-ofs-kit:
+  note: factory

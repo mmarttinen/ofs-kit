@@ -1,0 +1,4 @@
+---
+harness:
+  type: other-harness
+---

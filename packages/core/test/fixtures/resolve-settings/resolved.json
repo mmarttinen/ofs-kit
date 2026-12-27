@@ -1,0 +1,249 @@
+{
+  "name": "resolve-settings",
+  "description": "Lists, maps, runners, network policy and repositories.",
+  "codeForges": [
+    "github"
+  ],
+  "repositories": [
+    {
+      "owner": "acme",
+      "name": "app",
+      "codeForge": "github",
+      "deferred": false,
+      "extensions": {}
+    },
+    {
+      "owner": "acme",
+      "name": "docs",
+      "codeForge": "github",
+      "deferred": true,
+      "extensions": {}
+    }
+  ],
+  "secrets": [
+    "A",
+    "B",
+    "C"
+  ],
+  "mcpServers": {
+    "factory-wide": {
+      "url": "https://factory.example.com/mcp"
+    }
+  },
+  "networkPolicy": {
+    "allowedHosts": [
+      "example.com"
+    ]
+  },
+  "cloudProviders": {
+    "aws": {
+      "roleArn": "arn:aws:iam::123456789012:role/factory"
+    }
+  },
+  "integrations": [
+    {
+      "type": "slack"
+    }
+  ],
+  "foreman": "foreman",
+  "extensions": {
+    "x-ofs-kit": {
+      "note": "factory"
+    }
+  },
+  "workerDefaultsExtensions": {
+    "x-ofs-kit": {
+      "note": "defaults"
+    }
+  },
+  "workers": {
+    "clearer": {
+      "name": "clearer",
+      "file": "workers/clearer/worker.md",
+      "role": "implement",
+      "spawnableBy": [],
+      "settings": {
+        "harness": {
+          "model": "m",
+          "extensions": {}
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "networkPolicy": {
+          "allowedHosts": [
+            "example.com"
+          ]
+        },
+        "requiredRepos": [],
+        "runner": "small"
+      },
+      "prompt": "",
+      "skills": [],
+      "extensions": {}
+    },
+    "foreman": {
+      "name": "foreman",
+      "file": "workers/foreman/worker.md",
+      "description": "Inherits everything; nulls inherit too.",
+      "role": "foreman",
+      "spawnableBy": [
+        "foreman"
+      ],
+      "settings": {
+        "harness": {
+          "model": "m",
+          "extensions": {}
+        },
+        "secrets": [
+          "A"
+        ],
+        "mcpServers": {
+          "docs": {
+            "url": "https://docs.example.com/mcp"
+          }
+        },
+        "networkPolicy": {
+          "allowedHosts": [
+            "example.com"
+          ]
+        },
+        "requiredRepos": [
+          {
+            "owner": "acme",
+            "name": "app",
+            "codeForge": "github",
+            "deferred": false,
+            "extensions": {}
+          }
+        ],
+        "runner": "small"
+      },
+      "prompt": "",
+      "skills": [],
+      "extensions": {}
+    },
+    "replacer": {
+      "name": "replacer",
+      "file": "workers/replacer/worker.md",
+      "role": "custom",
+      "spawnableBy": [
+        "clearer"
+      ],
+      "settings": {
+        "harness": {
+          "model": "m",
+          "extensions": {}
+        },
+        "secrets": [
+          "B",
+          "C"
+        ],
+        "mcpServers": {
+          "tool": {
+            "command": "tool",
+            "args": [
+              "--flag"
+            ]
+          }
+        },
+        "networkPolicy": {},
+        "requiredRepos": [],
+        "runner": "large"
+      },
+      "prompt": "",
+      "skills": [],
+      "extensions": {
+        "x-ofs-kit": {
+          "note": "worker"
+        }
+      }
+    }
+  },
+  "automations": {
+    "off": {
+      "name": "off",
+      "file": "automations/off/automation.md",
+      "enabled": false,
+      "target": {
+        "kind": "worker",
+        "worker": "replacer"
+      },
+      "settings": {
+        "harness": {
+          "model": "m",
+          "extensions": {}
+        },
+        "secrets": [
+          "B",
+          "C"
+        ],
+        "mcpServers": {},
+        "networkPolicy": {},
+        "requiredRepos": [],
+        "runner": "large"
+      },
+      "prompt": "",
+      "triggers": [
+        {
+          "provider": "github",
+          "event": "issue_created"
+        }
+      ],
+      "extensions": {}
+    },
+    "repos": {
+      "name": "repos",
+      "file": "automations/repos/automation.md",
+      "displayName": "Repositories",
+      "enabled": true,
+      "target": {
+        "kind": "worker",
+        "worker": "foreman"
+      },
+      "settings": {
+        "harness": {
+          "model": "m",
+          "extensions": {}
+        },
+        "secrets": [
+          "C"
+        ],
+        "mcpServers": {
+          "docs": {
+            "url": "https://docs.example.com/mcp"
+          }
+        },
+        "networkPolicy": {
+          "allowedHosts": [
+            "example.com"
+          ]
+        },
+        "requiredRepos": [
+          {
+            "owner": "acme",
+            "name": "app",
+            "codeForge": "github",
+            "deferred": false,
+            "extensions": {}
+          },
+          {
+            "owner": "acme",
+            "name": "docs",
+            "codeForge": "github",
+            "deferred": true,
+            "extensions": {}
+          }
+        ],
+        "runner": "small"
+      },
+      "prompt": "Prepare both.\n",
+      "triggers": [
+        {
+          "provider": "github",
+          "event": "issue_created"
+        }
+      ],
+      "extensions": {}
+    }
+  }
+}

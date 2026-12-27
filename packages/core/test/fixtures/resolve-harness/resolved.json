@@ -1,0 +1,358 @@
+{
+  "name": "resolve-harness",
+  "codeForges": [],
+  "repositories": [],
+  "secrets": [],
+  "mcpServers": {},
+  "integrations": [],
+  "foreman": "foreman",
+  "extensions": {},
+  "workerDefaultsExtensions": {},
+  "workers": {
+    "clear-empty": {
+      "name": "clear-empty",
+      "file": "workers/clear-empty/worker.md",
+      "role": "custom",
+      "spawnableBy": [
+        "foreman"
+      ],
+      "settings": {
+        "harness": {
+          "extensions": {
+            "x-ofs-kit": {
+              "tier": "base"
+            }
+          },
+          "type": "claude-code",
+          "model": "base-model",
+          "auth": {
+            "source": "secret",
+            "secretName": "HARNESS_KEY"
+          }
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "skills": [],
+      "extensions": {}
+    },
+    "clear-null": {
+      "name": "clear-null",
+      "file": "workers/clear-null/worker.md",
+      "role": "custom",
+      "spawnableBy": [
+        "foreman"
+      ],
+      "settings": {
+        "harness": {
+          "extensions": {
+            "x-ofs-kit": {
+              "tier": "base"
+            }
+          },
+          "type": "claude-code",
+          "model": "base-model"
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "skills": [],
+      "extensions": {}
+    },
+    "env-default": {
+      "name": "env-default",
+      "file": "workers/env-default/worker.md",
+      "role": "custom",
+      "spawnableBy": [
+        "foreman"
+      ],
+      "settings": {
+        "harness": {
+          "extensions": {
+            "x-ofs-kit": {
+              "tier": "base"
+            }
+          },
+          "type": "claude-code",
+          "reasoningLevel": "high",
+          "auth": {
+            "source": "secret",
+            "secretName": "HARNESS_KEY"
+          }
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "skills": [],
+      "extensions": {}
+    },
+    "foreman": {
+      "name": "foreman",
+      "file": "workers/foreman/worker.md",
+      "role": "foreman",
+      "spawnableBy": [
+        "foreman"
+      ],
+      "settings": {
+        "harness": {
+          "extensions": {
+            "x-ofs-kit": {
+              "tier": "base"
+            }
+          },
+          "type": "claude-code",
+          "model": "base-model",
+          "reasoningLevel": "high",
+          "auth": {
+            "source": "secret",
+            "secretName": "HARNESS_KEY"
+          }
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "Inherits the whole harness.\n",
+      "skills": [],
+      "extensions": {}
+    },
+    "model-null": {
+      "name": "model-null",
+      "file": "workers/model-null/worker.md",
+      "role": "custom",
+      "spawnableBy": [
+        "foreman"
+      ],
+      "settings": {
+        "harness": {
+          "extensions": {
+            "x-ofs-kit": {
+              "tier": "base"
+            }
+          },
+          "type": "claude-code",
+          "model": "base-model",
+          "reasoningLevel": "high",
+          "auth": {
+            "source": "secret",
+            "secretName": "HARNESS_KEY"
+          }
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "skills": [],
+      "extensions": {}
+    },
+    "shorthand": {
+      "name": "shorthand",
+      "file": "workers/shorthand/worker.md",
+      "role": "custom",
+      "spawnableBy": [
+        "foreman"
+      ],
+      "settings": {
+        "harness": {
+          "model": "short-model",
+          "extensions": {}
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "skills": [],
+      "extensions": {}
+    },
+    "swap-type": {
+      "name": "swap-type",
+      "file": "workers/swap-type/worker.md",
+      "role": "custom",
+      "spawnableBy": [
+        "foreman"
+      ],
+      "settings": {
+        "harness": {
+          "extensions": {
+            "x-ofs-kit": {
+              "tier": "base"
+            }
+          },
+          "type": "other-harness",
+          "model": "base-model",
+          "reasoningLevel": "high",
+          "auth": {
+            "source": "secret",
+            "secretName": "HARNESS_KEY"
+          }
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "skills": [],
+      "extensions": {}
+    },
+    "type-null": {
+      "name": "type-null",
+      "file": "workers/type-null/worker.md",
+      "role": "custom",
+      "spawnableBy": [
+        "foreman"
+      ],
+      "settings": {
+        "harness": {
+          "extensions": {
+            "x-ofs-kit": {
+              "tier": "base"
+            }
+          },
+          "type": "claude-code",
+          "model": "other-model",
+          "reasoningLevel": "high",
+          "auth": {
+            "source": "secret",
+            "secretName": "HARNESS_KEY"
+          }
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "skills": [],
+      "extensions": {}
+    },
+    "x-null": {
+      "name": "x-null",
+      "file": "workers/x-null/worker.md",
+      "role": "custom",
+      "spawnableBy": [
+        "foreman"
+      ],
+      "settings": {
+        "harness": {
+          "extensions": {
+            "x-ofs-kit": null
+          },
+          "type": "claude-code",
+          "model": "base-model",
+          "reasoningLevel": "medium",
+          "auth": {
+            "source": "secret",
+            "secretName": "HARNESS_KEY"
+          }
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "skills": [],
+      "extensions": {}
+    }
+  },
+  "automations": {
+    "auth-swap": {
+      "name": "auth-swap",
+      "file": "automations/auth-swap/automation.md",
+      "enabled": true,
+      "target": {
+        "kind": "worker",
+        "worker": "foreman"
+      },
+      "settings": {
+        "harness": {
+          "extensions": {
+            "x-ofs-kit": {
+              "tier": "base"
+            }
+          },
+          "type": "claude-code",
+          "model": "base-model",
+          "reasoningLevel": "high",
+          "auth": {
+            "source": "environment"
+          }
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "triggers": [
+        {
+          "provider": "github",
+          "event": "issue_created"
+        }
+      ],
+      "extensions": {}
+    },
+    "on-shorthand": {
+      "name": "on-shorthand",
+      "file": "automations/on-shorthand/automation.md",
+      "enabled": true,
+      "target": {
+        "kind": "worker",
+        "worker": "shorthand"
+      },
+      "settings": {
+        "harness": {
+          "model": "short-model",
+          "extensions": {
+            "x-ofs-kit": {
+              "tier": "automation"
+            }
+          },
+          "reasoningLevel": "low"
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "triggers": [
+        {
+          "provider": "github",
+          "event": "issue_created"
+        }
+      ],
+      "extensions": {}
+    },
+    "to-foreman": {
+      "name": "to-foreman",
+      "file": "automations/to-foreman/automation.md",
+      "enabled": true,
+      "target": {
+        "kind": "worker",
+        "worker": "foreman"
+      },
+      "settings": {
+        "harness": {
+          "model": "automation-model",
+          "extensions": {}
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "triggers": [
+        {
+          "provider": "github",
+          "event": "issue_created"
+        }
+      ],
+      "extensions": {}
+    }
+  }
+}

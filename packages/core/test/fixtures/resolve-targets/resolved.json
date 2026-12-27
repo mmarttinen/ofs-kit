@@ -1,0 +1,218 @@
+{
+  "name": "resolve-targets",
+  "codeForges": [],
+  "repositories": [],
+  "secrets": [],
+  "mcpServers": {},
+  "integrations": [],
+  "blueprint": {
+    "worker": "foreman",
+    "start": {
+      "to": "plan"
+    },
+    "stages": {
+      "plan": {
+        "worker": "foreman",
+        "prompt": "Plan it.",
+        "to": "build"
+      },
+      "build": {
+        "worker": "lead",
+        "start": {
+          "to": "implement"
+        },
+        "stages": {
+          "implement": {
+            "worker": "implementer",
+            "prompt": "Implement it.",
+            "to": "end"
+          }
+        },
+        "to": "end"
+      }
+    }
+  },
+  "foreman": "foreman",
+  "extensions": {},
+  "workerDefaultsExtensions": {},
+  "workers": {
+    "foreman": {
+      "name": "foreman",
+      "file": "workers/foreman/worker.md",
+      "role": "foreman",
+      "spawnableBy": "blueprint",
+      "settings": {
+        "harness": {
+          "model": "m",
+          "extensions": {}
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "skills": [
+        {
+          "name": "shared",
+          "dir": "skills/shared",
+          "scope": "factory"
+        },
+        {
+          "name": "style",
+          "dir": "skills/style",
+          "scope": "factory"
+        }
+      ],
+      "extensions": {}
+    },
+    "implementer": {
+      "name": "implementer",
+      "file": "workers/implementer/worker.md",
+      "role": "custom",
+      "spawnableBy": "blueprint",
+      "settings": {
+        "harness": {
+          "model": "implementer-model",
+          "extensions": {}
+        },
+        "secrets": [
+          "IMPL"
+        ],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "skills": [
+        {
+          "name": "group/testing",
+          "dir": "workers/implementer/skills/group/testing",
+          "scope": "worker"
+        },
+        {
+          "name": "shared",
+          "dir": "skills/shared",
+          "scope": "factory"
+        },
+        {
+          "name": "style",
+          "dir": "workers/implementer/skills/style",
+          "scope": "worker"
+        }
+      ],
+      "extensions": {}
+    },
+    "lead": {
+      "name": "lead",
+      "file": "workers/lead/worker.md",
+      "role": "custom",
+      "spawnableBy": "blueprint",
+      "settings": {
+        "harness": {
+          "model": "lead-model",
+          "extensions": {}
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "skills": [
+        {
+          "name": "shared",
+          "dir": "skills/shared",
+          "scope": "factory"
+        },
+        {
+          "name": "style",
+          "dir": "skills/style",
+          "scope": "factory"
+        }
+      ],
+      "extensions": {}
+    }
+  },
+  "automations": {
+    "at-root-stage": {
+      "name": "at-root-stage",
+      "file": "automations/at-root-stage/automation.md",
+      "enabled": true,
+      "target": {
+        "kind": "stage",
+        "stage": "plan",
+        "worker": "foreman"
+      },
+      "settings": {
+        "harness": {
+          "model": "m",
+          "extensions": {}
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "triggers": [
+        {
+          "provider": "github",
+          "event": "issue_created"
+        }
+      ],
+      "extensions": {}
+    },
+    "at-stage": {
+      "name": "at-stage",
+      "file": "automations/at-stage/automation.md",
+      "enabled": true,
+      "target": {
+        "kind": "stage",
+        "stage": "implement",
+        "worker": "implementer"
+      },
+      "settings": {
+        "harness": {
+          "model": "implementer-model",
+          "extensions": {}
+        },
+        "secrets": [
+          "IMPL"
+        ],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "Picks up at implement.\n",
+      "triggers": [
+        {
+          "provider": "github",
+          "event": "issue_created"
+        }
+      ],
+      "extensions": {}
+    },
+    "default": {
+      "name": "default",
+      "file": "automations/default/automation.md",
+      "enabled": true,
+      "target": {
+        "kind": "worker",
+        "worker": "foreman"
+      },
+      "settings": {
+        "harness": {
+          "model": "m",
+          "extensions": {}
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "triggers": [
+        {
+          "provider": "github",
+          "event": "issue_created"
+        }
+      ],
+      "extensions": {}
+    }
+  }
+}

@@ -2,3 +2,5 @@ export { CODES, compareDiagnostics, type Code, type Diagnostic, type Severity } 
 export { loadFactory, type BenchmarkSuiteFiles, type LoadResult, type RawFactory } from "./loader.js";
 export type { ParsedFile } from "./source.js";
 export { validateFactory, type ValidationResult } from "./validate.js";
+export type * from "./model.js";
+export { ResolverInvariantError } from "./resolve.js";

@@ -1,0 +1,115 @@
+{
+  "name": "resolve-repos-no-forges",
+  "codeForges": [],
+  "repositories": [
+    {
+      "owner": "acme",
+      "name": "app",
+      "deferred": false,
+      "extensions": {}
+    },
+    {
+      "owner": "acme",
+      "name": "app",
+      "codeForge": "github",
+      "deferred": false,
+      "extensions": {}
+    },
+    {
+      "owner": "acme",
+      "name": "tool",
+      "deferred": false,
+      "extensions": {}
+    }
+  ],
+  "secrets": [],
+  "mcpServers": {},
+  "integrations": [],
+  "foreman": "foreman",
+  "extensions": {},
+  "workerDefaultsExtensions": {},
+  "workers": {
+    "foreman": {
+      "name": "foreman",
+      "file": "workers/foreman/worker.md",
+      "role": "foreman",
+      "spawnableBy": [
+        "foreman"
+      ],
+      "settings": {
+        "harness": {
+          "model": "m",
+          "extensions": {}
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": [
+          {
+            "owner": "acme",
+            "name": "app",
+            "codeForge": "github",
+            "deferred": false,
+            "extensions": {}
+          },
+          {
+            "owner": "acme",
+            "name": "tool",
+            "deferred": false,
+            "extensions": {}
+          }
+        ]
+      },
+      "prompt": "An exact forge match wins; a repository of unknown forge is the fallback.\n",
+      "skills": [],
+      "extensions": {}
+    }
+  },
+  "automations": {
+    "fallback": {
+      "name": "fallback",
+      "file": "automations/fallback/automation.md",
+      "enabled": true,
+      "target": {
+        "kind": "worker",
+        "worker": "foreman"
+      },
+      "settings": {
+        "harness": {
+          "model": "m",
+          "extensions": {}
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": [
+          {
+            "owner": "acme",
+            "name": "app",
+            "codeForge": "github",
+            "deferred": false,
+            "extensions": {}
+          },
+          {
+            "owner": "acme",
+            "name": "tool",
+            "deferred": false,
+            "extensions": {}
+          },
+          {
+            "owner": "acme",
+            "name": "app",
+            "deferred": false,
+            "extensions": {}
+          }
+        ]
+      },
+      "prompt": "",
+      "triggers": [
+        {
+          "provider": "github",
+          "event": "issue_created"
+        }
+      ],
+      "extensions": {}
+    }
+  }
+}

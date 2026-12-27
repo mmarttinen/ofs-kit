@@ -57,7 +57,7 @@ runs the same three.
 
 | Path | Contents |
 | --- | --- |
-| `packages/core` (`@ofs-kit/core`) | Harness-agnostic: loader, schema validation, cross-file rules; later the resolved model, `Harness` interface, Blueprint engine, run records, scorers |
+| `packages/core` (`@ofs-kit/core`) | Harness-agnostic: loader, schema validation, cross-file rules, the resolved model; later the `Harness` interface, Blueprint engine, run records, scorers |
 | `packages/cli` (`@ofs-kit/cli`, command `ofs-kit`) | commander CLI; picks a harness package from the resolved `harness.type` |
 | `packages/harness-claude-code` (`@ofs-kit/claude-code`) | Not created yet (M2). The only package that may depend on `@anthropic-ai/claude-agent-sdk` |
 | `vendor/open-factory-spec` | The spec submodule. Never edit it |
@@ -71,7 +71,10 @@ actually needs; revise it when a second harness arrives, not before.
 Inside core, validation flows: `loader.ts` (walk the tree, parse files,
 keep positions) → `schema.ts` (ajv against the vendored schemas) →
 `rules/*.ts` (cross-file checks, one module per SPEC.md section) →
-`validate.ts` (orchestrates, sorts diagnostics).
+`validate.ts` (orchestrates, sorts diagnostics) → `resolve.ts` (only for a
+valid factory: SPEC.md §4 inheritance, producing the types in `model.ts`,
+returned as `validateFactory().resolved`). Resolver decisions are listed
+in `docs/spec-notes.md` §4; fixtures with a `resolved.json` pin them.
 
 ## Diagnostics
 

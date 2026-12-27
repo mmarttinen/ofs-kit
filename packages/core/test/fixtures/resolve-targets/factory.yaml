@@ -1,0 +1,24 @@
+schemaVersion: "0.1"
+name: resolve-targets
+repositories: []
+workerDefaults:
+  model: m
+blueprint:
+  worker: foreman
+  start:
+    to: plan
+  stages:
+    plan:
+      worker: foreman
+      prompt: Plan it.
+      to: build
+    build:
+      worker: lead
+      start:
+        to: implement
+      stages:
+        implement:
+          worker: implementer
+          prompt: Implement it.
+          to: end
+      to: end
