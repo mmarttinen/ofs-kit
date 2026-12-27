@@ -1,0 +1,13 @@
+schemaVersion: "0.1"
+name: resolve-harness
+repositories: []
+workerDefaults:
+  harness:
+    type: claude-code
+    model: base-model
+    reasoningLevel: high
+    auth:
+      source: secret
+      secretName: HARNESS_KEY
+    x-ofs-kit:
+      tier: base

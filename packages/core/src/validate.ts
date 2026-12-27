@@ -1,5 +1,7 @@
 import { compareDiagnostics, type Diagnostic } from "./diagnostics.js";
 import { loadFactory, type RawFactory } from "./loader.js";
+import type { ResolvedFactory } from "./model.js";
+import { resolveFactory } from "./resolve.js";
 import { runRules } from "./rules/index.js";
 import { validateSchema } from "./schema.js";
 
@@ -8,9 +10,14 @@ export interface ValidationResult {
   diagnostics: Diagnostic[];
   /** True when no diagnostic has severity "error". */
   valid: boolean;
+  /** The resolved model, with SPEC.md §4 inheritance applied; present exactly when `valid`. */
+  resolved?: ResolvedFactory;
 }
 
-/** Loads a factory directory and checks it against SPEC.md and the OFS JSON Schemas. */
+/**
+ * Loads a factory directory and checks it against SPEC.md and the OFS JSON
+ * Schemas. When it is valid, also returns its resolved model.
+ */
 export async function validateFactory(root: string): Promise<ValidationResult> {
   const { factory, diagnostics } = await loadFactory(root);
 
@@ -27,5 +34,6 @@ export async function validateFactory(root: string): Promise<ValidationResult> {
 
   diagnostics.push(...runRules(factory));
   diagnostics.sort(compareDiagnostics);
-  return { factory, diagnostics, valid: !diagnostics.some((d) => d.severity === "error") };
+  const valid = !diagnostics.some((d) => d.severity === "error");
+  return { factory, diagnostics, valid, ...(valid ? { resolved: resolveFactory(factory) } : {}) };
 }

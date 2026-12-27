@@ -85,7 +85,59 @@ YAML is parsed as YAML 1.2 (core schema): `<<` merge keys are ordinary keys.
 | Rule | Check | Code |
 | --- | --- | --- |
 | `model` and `harness` are mutually exclusive; `workerDefaults` declares exactly one | schema | `OFS-4-model-xor-harness` |
-| Omitted fields inherit; `null` inherits or clears per field; lists and maps replace; `requiredRepos` adds | not yet | none: belongs to the resolved model (next step) |
+| Omitted fields inherit; `null` inherits or clears per field; lists and maps replace; `requiredRepos` adds | resolver | none: applied by the resolved model |
+| A worker sees `workers/<name>/skills/**` and `skills/**`; worker skills win on name collision | resolver | none |
+
+*resolver* is `packages/core/src/resolve.ts`. It runs only on a factory that
+validated without errors and returns the result as `validateFactory().resolved`
+(types in `model.ts`). It applies the chain `workerDefaults` → worker →
+automation as follows; fixtures with a `resolved.json`
+(`packages/core/test/fixtures/resolve-*`) pin each case.
+
+| Field | Omitted | `null` | Value |
+| --- | --- | --- | --- |
+| `model` | inherit | inherit | selects the runtime's default harness with that model; drops the inherited harness's `type`, `reasoningLevel`, `auth` and `x-` keys (interpretation) |
+| `harness` | inherit | n/a (schema) | sparse override, field by field below |
+| `harness.type` | inherit | inherit | replaces |
+| `harness.model` | inherit | inherit (disagreement 3) | replaces; `""` defers to the harness environment's default |
+| `harness.reasoningLevel` | inherit | clears | replaces; `""` clears, as `clearableString` says |
+| `harness.auth` | inherit | clears | replaces whole |
+| `harness` `x-*` keys | inherit, key by key | sets the key to `null` | replace key by key (interpretation) |
+| `runner` | inherit | inherit | replaces |
+| `secrets`, `mcpServers` | inherit | n/a (schema) | replace whole; `[]` / `{}` clear |
+| `networkPolicy` | inherit | inherit | replaces whole; the chain starts at the top-level `networkPolicy` (disagreement 2) |
+| `requiredRepos` | none (worker) / the worker's (automation) | n/a | an automation's are added to its worker's, without duplicates |
+
+Other resolved values:
+
+- With nothing declared at any level, `runner` and `networkPolicy` are
+  absent (the runtime picks a runner; egress is allowed), and `secrets` and
+  `mcpServers` are empty.
+- `workerRole` omitted or `null` is `custom`.
+- `spawnableBy` omitted is the foreman alone. With a blueprint it is absent,
+  since the graph decides.
+- An automation with neither `worker` nor `stage` targets the foreman. One
+  that targets a stage runs with the stage worker's settings, as it may
+  declare no overrides of its own.
+- `enabled` defaults to `true`. A repository's `deferred` defaults to `false`,
+  and its `codeForge` to the only `codeForges` entry.
+- `requiredRepos` entries resolve to the factory repository they match.
+- A skill is a directory holding `SKILL.md`, named by its path below
+  `skills/` (`style`, or `group/style` when nested). SPEC.md does not say
+  what a skill's name is; the path is unique within each `skills/` tree, so
+  collisions happen only between the worker's and the factory's.
+  (Interpretation.)
+- `x-*` keys of factory.yaml, `workerDefaults`, workers, automations and
+  repositories are kept in `extensions` and not inherited (SPEC.md gives
+  them no semantics); only a harness's `x-*` keys inherit, as fields of a
+  sparse override.
+- The top-level `secrets` and `mcpServers` stay on the resolved factory but
+  do not feed the chain, which starts at `workerDefaults` as SPEC.md §4
+  says. Only `networkPolicy`, which `workerDefaults` cannot declare, starts
+  at the top level. (Interpretation.)
+- Not resolved yet: the scorer chain (`scorerDefaults` → scorer), runners,
+  webhooks and benchmarks. The resolved factory carries the blueprint as
+  declared.
 
 ## §5.1 Factory
 
@@ -229,8 +281,8 @@ lists no tasks, so any task file is unlisted.
 
 ## Interpretations
 
-Rules SPEC.md implies without stating outright. Each is an error today; revisit
-if upstream clarifies.
+Rules SPEC.md implies without stating outright. Items 1 to 4 are errors
+today; items 5 to 8 are resolver decisions. Revisit if upstream clarifies.
 
 1. Stage, automation and benchmark-suite `worker` references must exist in
    `workers/`. SPEC.md states existence only for `spawnableBy`, scorers and
@@ -239,6 +291,14 @@ if upstream clarifies.
    "requires a blueprint"; for automations and scorers it says "existing".
 3. Every runner reference must exist, not only a worker's.
 4. The credential-header list beyond `Authorization` and `Cookie`.
+5. `model: <id>` on a worker or automation replaces an inherited explicit
+   harness whole, rather than only its model: SPEC.md calls it shorthand
+   for the runtime's default harness.
+6. `x-*` keys inside `harness` inherit key by key; elsewhere they are not
+   inherited.
+7. A skill's name is its directory path below `skills/`.
+8. The top-level `secrets` and `mcpServers` are not the parents of
+   `workerDefaults`; the top-level `networkPolicy` is.
 
 ## Where SPEC.md and the schemas disagree
 
@@ -252,14 +312,14 @@ if upstream clarifies.
    `workerDefaults` → `worker.md` → `automation.md`. The schemas allow it at
    the top of `factory.yaml` and in `worker.md`, but not in `workerDefaults`
    or `automation.md`, where it is rejected as an unknown key. ofs-kit follows the
-   schema. The resolved model will treat the top-level `networkPolicy` as the
-   default.
+   schema. The resolved model treats the top-level `networkPolicy` as the
+   default, which a worker may override and its automations inherit.
 3. **`harness.model` can be `null` or empty.** The schemas make `harness.model`
    clearable (`string | null`) on overrides and allow `""` in
    `workerDefaults.harness.model`. SPEC.md lists only `harness.reasoningLevel`
    and `harness.auth` as clearable and says nothing of `harness.model: null`.
-   The resolved model needs a decision; for now `null` will inherit, like
-   top-level `model`.
+   The resolved model treats `null` as inherit, like top-level `model`,
+   and `""` as the schema describes: defer to the harness environment's default.
 4. **Extra worker roles.** The `workerRole` enum includes `triage`, `spec`,
    `implement`, `review` and `verify`. SPEC.md mentions only `foreman` and the
    default `custom`. Not a conflict, but the extra roles have no specified meaning.
