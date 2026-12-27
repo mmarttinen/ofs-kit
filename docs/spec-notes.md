@@ -114,14 +114,17 @@ Other resolved values:
   absent (the runtime picks a runner; egress is allowed), and `secrets` and
   `mcpServers` are empty.
 - `workerRole` omitted or `null` is `custom`.
-- `spawnableBy` omitted is the foreman alone. With a blueprint it is absent,
-  since the graph decides.
+- `spawnableBy` omitted is the foreman alone. With a blueprint it is
+  `"blueprint"`, since the graph decides.
 - An automation with neither `worker` nor `stage` targets the foreman. One
   that targets a stage runs with the stage worker's settings, as it may
   declare no overrides of its own.
 - `enabled` defaults to `true`. A repository's `deferred` defaults to `false`,
   and its `codeForge` to the only `codeForges` entry.
-- `requiredRepos` entries resolve to the factory repository they match.
+- `requiredRepos` entries resolve to the factory repository they match:
+  with `codeForge`, the repository on that forge, else one whose forge is
+  unknown. An entry is a reference, so its own `x-*` keys are not carried
+  into the resolved model; the repository's are. (Interpretation.)
 - A skill is a directory holding `SKILL.md`, named by its path below
   `skills/` (`style`, or `group/style` when nested). SPEC.md does not say
   what a skill's name is; the path is unique within each `skills/` tree, so
@@ -297,6 +300,8 @@ today; items 5 to 8 are resolver decisions. Revisit if upstream clarifies.
 6. `x-*` keys inside `harness` inherit key by key; elsewhere they are not
    inherited.
 7. A skill's name is its directory path below `skills/`.
+   `requiredRepos` entries resolve to factory repositories, preferring an
+   exact `codeForge` match; their own `x-*` keys are not carried.
 8. The top-level `secrets` and `mcpServers` are not the parents of
    `workerDefaults`; the top-level `networkPolicy` is.
 
@@ -318,8 +323,9 @@ today; items 5 to 8 are resolver decisions. Revisit if upstream clarifies.
    clearable (`string | null`) on overrides and allow `""` in
    `workerDefaults.harness.model`. SPEC.md lists only `harness.reasoningLevel`
    and `harness.auth` as clearable and says nothing of `harness.model: null`.
-   The resolved model treats `null` as inherit, like top-level `model`,
-   and `""` as the schema describes: defer to the harness environment's default.
+   The resolved model follows the schema's own description of
+   `harness.model`: `null` inherits and `""` defers to the harness
+   environment's default. The gap is only that SPEC.md says neither.
 4. **Extra worker roles.** The `workerRole` enum includes `triage`, `spec`,
    `implement`, `review` and `verify`. SPEC.md mentions only `foreman` and the
    default `custom`. Not a conflict, but the extra roles have no specified meaning.

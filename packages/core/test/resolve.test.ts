@@ -50,6 +50,9 @@ describe("resolved model", () => {
     expect(resolved!.workers.get("clearer")!.settings.secrets).toEqual([]);
     expect(resolved!.automations.get("repos")!.settings.secrets).toEqual(["C"]);
     expect(resolved!.workers.get("replacer")!.settings.harness.extensions).toEqual({});
+    foreman.settings.requiredRepos[0]!.deferred = true;
+    expect(resolved!.repositories[0]!.deferred).toBe(false);
+    expect(resolved!.automations.get("repos")!.settings.requiredRepos[0]!.deferred).toBe(false);
     resolved!.workers.get("replacer")!.settings.secrets.push("Y");
     expect(factory.workers.get("replacer")!.data!.secrets).toEqual(["B", "C"]);
   });

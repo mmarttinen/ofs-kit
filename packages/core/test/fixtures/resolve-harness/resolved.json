@@ -231,6 +231,34 @@
       "prompt": "",
       "skills": [],
       "extensions": {}
+    },
+    "x-null": {
+      "name": "x-null",
+      "file": "workers/x-null/worker.md",
+      "role": "custom",
+      "spawnableBy": [
+        "foreman"
+      ],
+      "settings": {
+        "harness": {
+          "extensions": {
+            "x-ofs-kit": null
+          },
+          "type": "claude-code",
+          "model": "base-model",
+          "reasoningLevel": "medium",
+          "auth": {
+            "source": "secret",
+            "secretName": "HARNESS_KEY"
+          }
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "skills": [],
+      "extensions": {}
     }
   },
   "automations": {

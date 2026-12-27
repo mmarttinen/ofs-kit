@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { validateFactory, type Diagnostic } from "@ofs-kit/core";
+import { ResolverInvariantError, validateFactory, type Diagnostic } from "@ofs-kit/core";
 
 export interface ValidateOptions {
   json?: boolean;
@@ -12,7 +12,7 @@ export function formatDiagnostic(d: Diagnostic): string {
 
 /**
  * Runs `ofs-kit validate`; returns the process exit code: 0 valid, 1 invalid,
- * 2 when the factory root itself cannot be read.
+ * 2 when the factory root itself cannot be read (or on an internal error).
  */
 export async function runValidate(
   dir: string,
@@ -27,6 +27,7 @@ export async function runValidate(
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     if (options.json) out(JSON.stringify({ root, valid: false, error }, null, 2) + "\n");
+    else if (e instanceof ResolverInvariantError) err(`ofs-kit: ${error}\n`);
     else err(`ofs-kit: cannot read factory root ${dir}: ${error}\n`);
     return 2;
   }

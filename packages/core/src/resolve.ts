@@ -3,8 +3,10 @@ import type {
   AutomationTarget,
   Blueprint,
   BlueprintStage,
+  CloudProviders,
   Extensions,
   HarnessAuth,
+  Integration,
   McpServer,
   NetworkPolicy,
   ResolvedAutomation,
@@ -83,7 +85,7 @@ function applyLevel(base: ResolvedSettings, level: Level): ResolvedSettings {
 function findStage(stages: Record<string, BlueprintStage> | undefined, name: string): BlueprintStage | undefined {
   for (const [key, stage] of Object.entries(stages ?? {})) {
     if (key === name) return stage;
-    const nested = findStage(stage.stages, name);
+    const nested = "stages" in stage ? findStage(stage.stages, name) : undefined;
     if (nested) return nested;
   }
   return undefined;
@@ -100,14 +102,20 @@ function skillsUnder(files: ReadonlySet<string>, prefix: string): Map<string, st
   return out;
 }
 
-class InvalidFactoryError extends Error {
+/**
+ * A resolver assertion failed: a bug in ofs-kit (validation passed a factory
+ * the resolver cannot handle, or a caller skipped validation), never a
+ * problem in the factory itself.
+ */
+export class ResolverInvariantError extends Error {
+  override name = "ResolverInvariantError";
   constructor(detail: string) {
-    super(`resolveFactory needs a factory that validated without errors: ${detail}`);
+    super(`internal ofs-kit error: resolveFactory needs a factory that validated without errors: ${detail}`);
   }
 }
 
 function dataOf(f: ParsedFile): Obj {
-  if (!f.data) throw new InvalidFactoryError(`${f.file} did not parse`);
+  if (!f.data) throw new ResolverInvariantError(`${f.file} did not parse`);
   return f.data;
 }
 
@@ -120,9 +128,9 @@ function dataOf(f: ParsedFile): Obj {
  * the schemas promise; the checks that throw here are assertions only.
  */
 export function resolveFactory(raw: RawFactory): ResolvedFactory {
-  if (!raw.factory) throw new InvalidFactoryError("no factory.yaml");
+  if (!raw.factory) throw new ResolverInvariantError("no factory.yaml");
   const fd = dataOf(raw.factory);
-  if (!isObj(fd.workerDefaults)) throw new InvalidFactoryError("factory.yaml has no workerDefaults");
+  if (!isObj(fd.workerDefaults)) throw new ResolverInvariantError("factory.yaml has no workerDefaults");
   const workerDefaults = fd.workerDefaults;
 
   const forges = Array.isArray(fd.codeForges) ? (fd.codeForges as string[]) : [];
@@ -138,22 +146,28 @@ export function resolveFactory(raw: RawFactory): ResolvedFactory {
     };
   });
 
-  /** requiredRepos entries resolved to factory repositories, appended to `into` without duplicates. */
-  const addRequired = (into: ResolvedRepository[], f: ParsedFile, entries: unknown) => {
+  /**
+   * Indexes into `repositories` of the factory repositories that `entries`
+   * name, appended to `into` without duplicates. The entries' own `x-*` keys
+   * are not carried (see docs/spec-notes.md §4).
+   */
+  const addRequired = (into: number[], f: ParsedFile, entries: unknown) => {
     for (const e of Array.isArray(entries) ? (entries as Obj[]) : []) {
       const ref = { owner: e.owner as string, name: e.name as string, ...(isStr(e.codeForge) ? { codeForge: e.codeForge } : {}) };
       const match = matchRequiredRepo(ref, rawRepos, forges);
-      if (match.kind !== "match") throw new InvalidFactoryError(`${f.file}: requiredRepos entry ${ref.owner}/${ref.name} is ${match.kind}`);
-      const repo = repositories[rawRepos.indexOf(match.repo)]!;
-      if (!into.includes(repo)) into.push(repo);
+      if (match.kind !== "match") throw new ResolverInvariantError(`${f.file}: requiredRepos entry ${ref.owner}/${ref.name} is ${match.kind}`);
+      const index = rawRepos.indexOf(match.repo);
+      if (!into.includes(index)) into.push(index);
     }
     return into;
   };
+  /** Copies, so no resolved value is shared with another. */
+  const reposAt = (indexes: number[]) => indexes.map((i) => structuredClone(repositories[i]!));
 
   const blueprint = isObj(fd.blueprint) ? clone<Blueprint>(fd.blueprint) : undefined;
 
   const foremen = [...raw.workers].filter(([, f]) => dataOf(f).workerRole === "foreman").map(([n]) => n);
-  if (foremen.length !== 1) throw new InvalidFactoryError(`${foremen.length} workers declare workerRole: foreman`);
+  if (foremen.length !== 1) throw new ResolverInvariantError(`${foremen.length} workers declare workerRole: foreman`);
   const foreman = foremen[0]!;
 
   // workerDefaults declares exactly one of model and harness, so it sets the whole harness.
@@ -170,10 +184,13 @@ export function resolveFactory(raw: RawFactory): ResolvedFactory {
   const factorySkills = skillsUnder(raw.files, "skills/");
 
   const workers = new Map<string, ResolvedWorker>();
+  const workerRepos = new Map<string, number[]>();
   for (const [name, f] of raw.workers) {
     const d = dataOf(f);
     const settings = applyLevel(defaults, d);
-    settings.requiredRepos = addRequired([], f, d.requiredRepos);
+    const repoIndexes = addRequired([], f, d.requiredRepos);
+    workerRepos.set(name, repoIndexes);
+    settings.requiredRepos = reposAt(repoIndexes);
 
     const skills = new Map<string, ResolvedSkill>();
     for (const [skill, dir] of factorySkills) skills.set(skill, { name: skill, dir, scope: "factory" });
@@ -184,7 +201,7 @@ export function resolveFactory(raw: RawFactory): ResolvedFactory {
       file: f.file,
       ...(isStr(d.description) ? { description: d.description } : {}),
       role: isStr(d.workerRole) ? (d.workerRole as WorkerRole) : "custom",
-      ...(blueprint ? {} : { spawnableBy: Array.isArray(d.spawnableBy) ? clone<string[]>(d.spawnableBy) : [foreman] }),
+      spawnableBy: blueprint ? "blueprint" : Array.isArray(d.spawnableBy) ? clone<string[]>(d.spawnableBy) : [foreman],
       settings,
       prompt: f.body ?? "",
       skills: [...skills.values()].sort((a, b) => compareStrings(a.name, b.name)),
@@ -198,15 +215,15 @@ export function resolveFactory(raw: RawFactory): ResolvedFactory {
     let target: AutomationTarget;
     if (isStr(d.stage)) {
       const stage = findStage(blueprint?.stages, d.stage);
-      if (!stage) throw new InvalidFactoryError(`${f.file}: stage ${d.stage} does not exist`);
+      if (!stage) throw new ResolverInvariantError(`${f.file}: stage ${d.stage} does not exist`);
       target = { kind: "stage", stage: d.stage, worker: stage.worker };
     } else {
       target = { kind: "worker", worker: isStr(d.worker) ? d.worker : foreman };
     }
     const worker = workers.get(target.worker);
-    if (!worker) throw new InvalidFactoryError(`${f.file}: worker ${target.worker} does not exist`);
+    if (!worker) throw new ResolverInvariantError(`${f.file}: worker ${target.worker} does not exist`);
     const settings = applyLevel(worker.settings, d);
-    settings.requiredRepos = addRequired([...worker.settings.requiredRepos], f, d.requiredRepos);
+    settings.requiredRepos = reposAt(addRequired([...workerRepos.get(target.worker)!], f, d.requiredRepos));
 
     automations.set(name, {
       name,
@@ -230,8 +247,8 @@ export function resolveFactory(raw: RawFactory): ResolvedFactory {
     secrets: Array.isArray(fd.secrets) ? clone<string[]>(fd.secrets) : [],
     mcpServers: isObj(fd.mcpServers) ? clone<Record<string, McpServer>>(fd.mcpServers) : {},
     ...(isObj(fd.networkPolicy) ? { networkPolicy: clone<NetworkPolicy>(fd.networkPolicy) } : {}),
-    ...(isObj(fd.cloudProviders) ? { cloudProviders: clone<Record<string, unknown>>(fd.cloudProviders) } : {}),
-    integrations: Array.isArray(fd.integrations) ? clone<ResolvedFactory["integrations"]>(fd.integrations) : [],
+    ...(isObj(fd.cloudProviders) ? { cloudProviders: clone<CloudProviders>(fd.cloudProviders) } : {}),
+    integrations: Array.isArray(fd.integrations) ? clone<Integration[]>(fd.integrations) : [],
     ...(blueprint ? { blueprint } : {}),
     foreman,
     workers,

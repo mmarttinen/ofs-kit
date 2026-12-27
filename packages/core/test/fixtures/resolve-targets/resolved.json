@@ -40,6 +40,7 @@
       "name": "foreman",
       "file": "workers/foreman/worker.md",
       "role": "foreman",
+      "spawnableBy": "blueprint",
       "settings": {
         "harness": {
           "model": "m",
@@ -68,6 +69,7 @@
       "name": "implementer",
       "file": "workers/implementer/worker.md",
       "role": "custom",
+      "spawnableBy": "blueprint",
       "settings": {
         "harness": {
           "model": "implementer-model",
@@ -103,6 +105,7 @@
       "name": "lead",
       "file": "workers/lead/worker.md",
       "role": "custom",
+      "spawnableBy": "blueprint",
       "settings": {
         "harness": {
           "model": "lead-model",
@@ -129,6 +132,33 @@
     }
   },
   "automations": {
+    "at-root-stage": {
+      "name": "at-root-stage",
+      "file": "automations/at-root-stage/automation.md",
+      "enabled": true,
+      "target": {
+        "kind": "stage",
+        "stage": "plan",
+        "worker": "foreman"
+      },
+      "settings": {
+        "harness": {
+          "model": "m",
+          "extensions": {}
+        },
+        "secrets": [],
+        "mcpServers": {},
+        "requiredRepos": []
+      },
+      "prompt": "",
+      "triggers": [
+        {
+          "provider": "github",
+          "event": "issue_created"
+        }
+      ],
+      "extensions": {}
+    },
     "at-stage": {
       "name": "at-stage",
       "file": "automations/at-stage/automation.md",

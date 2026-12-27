@@ -35,6 +35,11 @@
       "example.com"
     ]
   },
+  "cloudProviders": {
+    "aws": {
+      "roleArn": "arn:aws:iam::123456789012:role/factory"
+    }
+  },
   "integrations": [
     {
       "type": "slack"

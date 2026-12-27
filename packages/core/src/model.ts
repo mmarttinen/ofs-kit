@@ -1,40 +1,54 @@
 /**
  * The resolved model: a factory after validation, with the SPEC.md §4
  * inheritance chain `workerDefaults` → worker → automation applied. Every
- * field is the value a run uses; nothing here needs a parent level to read.
+ * worker's and automation's `settings` is what its runs use, with nothing
+ * left to look up at a parent level.
  *
- * Types mirror the vendored JSON Schemas. Objects kept as declared (MCP
- * servers, network policies, triggers) keep their `x-*` keys in place;
- * resolved objects collect theirs in `extensions`.
+ * Types mirror the vendored JSON Schemas. Objects kept as declared (for
+ * example MCP servers, network policies, triggers, the blueprint) keep their
+ * `x-*` keys in place; resolved objects collect theirs in `extensions`.
  */
 
-/** `x-*` keys of a resource, as declared. SPEC.md defines no inheritance for them. */
+/** `x-*` keys of an object. Only a harness's are inherited (see `ResolvedHarness`); the rest are as declared. */
 export type Extensions = Record<`x-${string}`, unknown>;
 
 export type WorkerRole = "foreman" | "triage" | "spec" | "implement" | "review" | "verify" | "custom";
 
 export type HarnessAuth =
-  | { source: "environment"; [extension: `x-${string}`]: unknown }
+  | { source: "environment"; secretName?: never; [extension: `x-${string}`]: unknown }
   | { source: "secret"; secretName: string; [extension: `x-${string}`]: unknown };
 
-export interface McpServer {
-  /** stdio transport. */
-  command?: string;
-  args?: string[];
-  env?: Record<string, string>;
-  /** HTTP or SSE transport. */
-  url?: string;
-  headers?: Record<string, string>;
-  [extension: `x-${string}`]: unknown;
-}
+/** One MCP server: stdio (`command`) or HTTP/SSE (`url`) transport. */
+export type McpServer =
+  | {
+      command: string;
+      args?: string[];
+      env?: Record<string, string>;
+      url?: never;
+      headers?: never;
+      [extension: `x-${string}`]: unknown;
+    }
+  | {
+      url: string;
+      headers?: Record<string, string>;
+      command?: never;
+      args?: never;
+      env?: never;
+      [extension: `x-${string}`]: unknown;
+    };
 
-/** An empty policy (no hosts listed) denies all non-platform egress. */
+/** An empty object `{}` denies all non-platform egress (SPEC.md §5.1). */
 export interface NetworkPolicy {
   allowedHosts?: string[];
   deniedHosts?: string[];
   [extension: `x-${string}`]: unknown;
 }
 
+/**
+ * The harness of a run. `type` and `model` may both be undefined: the
+ * runtime's default harness on its default model (`workerDefaults.model`
+ * and then `harness: { model: "" }`).
+ */
 export interface ResolvedHarness {
   /**
    * Harness identifier, for example `claude-code`. Undefined selects the
@@ -45,7 +59,10 @@ export interface ResolvedHarness {
   model?: string;
   reasoningLevel?: string;
   auth?: HarnessAuth;
-  /** `x-*` keys of `harness`; like its other fields, each one a level omits is inherited. */
+  /**
+   * `x-*` keys of `harness`, inherited key by key through sparse `harness`
+   * overrides (a key set to `null` stays, as `null`). `model: <id>` drops them.
+   */
   extensions: Extensions;
 }
 
@@ -67,12 +84,15 @@ export interface ResolvedSettings {
   mcpServers: Record<string, McpServer>;
   /** Undefined allows egress: no policy applies. */
   networkPolicy?: NetworkPolicy;
-  /** Repositories prepared eagerly for the run, without duplicates, in declaration order. */
+  /**
+   * The factory repositories prepared eagerly for the run, without duplicates,
+   * in declaration order (the worker's, then the automation's).
+   */
   requiredRepos: ResolvedRepository[];
 }
 
 export interface ResolvedSkill {
-  /** The skill directory's path below its `skills/` directory, for example `style`. */
+  /** The skill directory's path below its `skills/` directory: `style`, or `group/style` when nested. */
   name: string;
   /** The skill directory, relative to the factory root. */
   dir: string;
@@ -90,9 +110,10 @@ export interface ResolvedWorker {
   role: WorkerRole;
   /**
    * Workers allowed to spawn this one: the foreman when `spawnableBy` is
-   * omitted. Undefined when the factory has a blueprint, whose graph decides.
+   * omitted, none for `[]`. `"blueprint"` when the factory has a blueprint,
+   * whose graph decides.
    */
-  spawnableBy?: string[];
+  spawnableBy: string[] | "blueprint";
   settings: ResolvedSettings;
   /** The Markdown body after the frontmatter, unchanged. */
   prompt: string;
@@ -107,11 +128,12 @@ export type AutomationTarget =
   | { kind: "stage"; stage: string; worker: string };
 
 export interface InlineSchedule {
-  name?: string;
+  name?: string | null;
   cron: string;
   [extension: `x-${string}`]: unknown;
 }
 
+/** `schedule` is present exactly when `provider` is `schedule` and `event` is `cron_fired`. */
 export interface Trigger {
   provider: string;
   event: string;
@@ -141,7 +163,18 @@ export interface ResolvedAutomation {
   extensions: Extensions;
 }
 
-export type BlueprintEdges = string | { stage: string; when: string }[];
+export interface BlueprintEdge {
+  stage: string;
+  when: string;
+  [extension: `x-${string}`]: unknown;
+}
+
+export type BlueprintEdges = string | [BlueprintEdge, ...BlueprintEdge[]];
+
+export interface BlueprintStart {
+  to: BlueprintEdges;
+  [extension: `x-${string}`]: unknown;
+}
 
 export interface BlueprintGate {
   when?: string;
@@ -150,27 +183,53 @@ export interface BlueprintGate {
   [extension: `x-${string}`]: unknown;
 }
 
-export interface BlueprintStage {
+interface BlueprintStageCommon {
   displayName?: string | null;
   description?: string | null;
   worker: string;
   inputs?: string;
   outputs?: string;
-  /** Leaf stages only. */
-  prompt?: string | { file: string };
   gates?: Record<string, BlueprintGate>;
   to: BlueprintEdges;
-  /** Nested scopes only. */
-  start?: { to: BlueprintEdges };
-  stages?: Record<string, BlueprintStage>;
   [extension: `x-${string}`]: unknown;
 }
+
+export interface BlueprintLeafStage extends BlueprintStageCommon {
+  prompt: string | { file: string; [extension: `x-${string}`]: unknown };
+  start?: never;
+  stages?: never;
+}
+
+export interface BlueprintScopeStage extends BlueprintStageCommon {
+  prompt?: never;
+  start: BlueprintStart;
+  stages: Record<string, BlueprintStage>;
+}
+
+export type BlueprintStage = BlueprintLeafStage | BlueprintScopeStage;
 
 /** The blueprint as declared; the Blueprint engine (M3) interprets it. */
 export interface Blueprint {
   worker: string;
-  start: { to: BlueprintEdges };
+  start: BlueprintStart;
   stages: Record<string, BlueprintStage>;
+  [extension: `x-${string}`]: unknown;
+}
+
+export interface Integration {
+  type: string;
+  [extension: `x-${string}`]: unknown;
+}
+
+export interface CloudProviders {
+  gcp?: {
+    projectNumber: string;
+    serviceAccountEmail?: string;
+    workloadIdentityFederationPoolId: string;
+    workloadIdentityFederationProviderId: string;
+    [extension: `x-${string}`]: unknown;
+  };
+  aws?: { roleArn: string; [extension: `x-${string}`]: unknown };
   [extension: `x-${string}`]: unknown;
 }
 
@@ -187,11 +246,12 @@ export interface ResolvedFactory {
   mcpServers: Record<string, McpServer>;
   /** The default `networkPolicy` of every worker; undefined allows egress. */
   networkPolicy?: NetworkPolicy;
-  cloudProviders?: Record<string, unknown>;
-  integrations: { type: string; [extension: `x-${string}`]: unknown }[];
+  cloudProviders?: CloudProviders;
+  integrations: Integration[];
   blueprint?: Blueprint;
   /** Name of the foreman worker. */
   foreman: string;
+  /** By name, in path order. Maps: convert before `JSON.stringify`. */
   workers: Map<string, ResolvedWorker>;
   automations: Map<string, ResolvedAutomation>;
   /** `x-*` keys of factory.yaml. */

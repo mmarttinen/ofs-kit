@@ -5,14 +5,15 @@ import { resolveFactory } from "./resolve.js";
 import { runRules } from "./rules/index.js";
 import { validateSchema } from "./schema.js";
 
-export interface ValidationResult {
+interface ValidationCommon {
   factory: RawFactory;
   diagnostics: Diagnostic[];
-  /** True when no diagnostic has severity "error". */
-  valid: boolean;
-  /** The resolved model, with SPEC.md §4 inheritance applied; present exactly when `valid`. */
-  resolved?: ResolvedFactory;
 }
+
+/** `valid` is true when no diagnostic has severity "error"; only then is there a resolved model. */
+export type ValidationResult =
+  | (ValidationCommon & { valid: true; /** With SPEC.md §4 inheritance applied. */ resolved: ResolvedFactory })
+  | (ValidationCommon & { valid: false; resolved?: never });
 
 /**
  * Loads a factory directory and checks it against SPEC.md and the OFS JSON
@@ -35,5 +36,5 @@ export async function validateFactory(root: string): Promise<ValidationResult> {
   diagnostics.push(...runRules(factory));
   diagnostics.sort(compareDiagnostics);
   const valid = !diagnostics.some((d) => d.severity === "error");
-  return { factory, diagnostics, valid, ...(valid ? { resolved: resolveFactory(factory) } : {}) };
+  return valid ? { factory, diagnostics, valid, resolved: resolveFactory(factory) } : { factory, diagnostics, valid };
 }
