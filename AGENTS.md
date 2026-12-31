@@ -19,7 +19,7 @@ intake beyond GitHub, and runners other than Linux Docker.
 Roadmap (each milestone ends with an npm release):
 
 1. **M1 Validate:** loader, schemas, cross-file rules, `validate`, `init`. *In progress.*
-2. **M2 Compile:** `.claude/` config, `.mcp.json`, foreman section, GitHub Actions workflows, fidelity report.
+2. **M2 Compile:** Claude Code agents and skills, fidelity report, GitHub Actions workflows. *In progress: all but the workflows.*
 3. **M3 Run:** Claude Agent SDK harness, Blueprint state machine, gates with resume, Docker runners, run records.
 4. **M4 Measure:** scorers and benchmark suites.
 
@@ -48,6 +48,7 @@ pnpm build                    # copies schemas into packages/core/schemas, then 
 pnpm typecheck                # project build + tests (tsconfig.test.json)
 pnpm test                     # vitest, all packages
 node packages/cli/dist/bin.js validate <dir>   # try the CLI after a build
+node packages/cli/dist/bin.js compile examples/issue-to-pr --out <repo>
 ```
 
 Run `pnpm build`, `pnpm typecheck` and `pnpm test` before every commit. CI
@@ -59,10 +60,11 @@ runs the same three.
 | --- | --- |
 | `packages/core` (`@ofs-kit/core`) | Harness-agnostic: loader, schema validation, cross-file rules, the resolved model; later the `Harness` interface, Blueprint engine, run records, scorers |
 | `packages/cli` (`@ofs-kit/cli`, command `ofs-kit`) | commander CLI; picks a harness package from the resolved `harness.type` |
-| `packages/harness-claude-code` (`@ofs-kit/claude-code`) | Not created yet (M2). The only package that may depend on `@anthropic-ai/claude-agent-sdk` |
+| `packages/harness-claude-code` (`@ofs-kit/claude-code`) | Compiles the resolved model to `.claude/` files, in memory; the CLI writes them. The only package that may depend on `@anthropic-ai/claude-agent-sdk` (M3) |
 | `examples/` | Example factories, plain OFS (nothing ofs-kit-specific outside `x-ofs-kit`). A test keeps each one valid with no diagnostics; they are also the end-to-end targets for compile and run |
 | `vendor/open-factory-spec` | The spec submodule. Never edit it |
 | `docs/spec-notes.md` | Rule → error code reference |
+| `docs/claude-code.md` | How OFS maps to Claude Code, and why |
 | `docs/brief.md` | Original project brief (historical, not updated) |
 
 Package boundary: **core must never import another `@ofs-kit` package**; a
@@ -93,6 +95,19 @@ in `docs/spec-notes.md` §4; fixtures with a `resolved.json` pin them.
 - Diagnostics point at the exact YAML node (`locate()` in `source.ts`) and
   carry a JSON Pointer.
 - Every lossy mapping (compile, run) must be reported, never silent.
+
+## Changing what compile produces
+
+- Read `docs/claude-code.md` first, and update it with the change. Check formats
+  against the current Claude Code docs, not from memory.
+- `packages/harness-claude-code/test/golden/` holds the exact output for each case.
+  After an intended change, run `pnpm vitest run packages/harness-claude-code -u`
+  and review the diff like code: it is the prompt text agents will get.
+- Golden files store `.claude` as `dot-claude`. Never commit compiled output under
+  a real `.claude/` here: Claude Code would load it when working in this repository.
+- The tests do not run Claude Code. When a change affects how agents behave, also
+  compile `examples/issue-to-pr` into a throwaway repository and run it, with no
+  access to real GitHub credentials.
 
 ## Adding or changing a validation rule
 
