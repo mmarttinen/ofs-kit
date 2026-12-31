@@ -262,6 +262,12 @@ describe("ofs-kit compile", () => {
     expect(JSON.parse((await run({ json: true }, warned)).output)).toMatchObject({ compiled: true, diagnostics: [{ code: "OFS-2-symlink" }] });
   });
 
+  it("quotes the foreman's name for the shell when it needs it", async () => {
+    cpSync(join(factory, "workers/foreman"), join(factory, "workers/the boss's"), { recursive: true });
+    rmSync(join(factory, "workers/foreman"), { recursive: true });
+    expect((await run({ dryRun: true, json: true })).output).toContain(String.raw`claude --agent 'the boss'\\''s'`);
+  });
+
   it("takes its options from the command line", async () => {
     await createProgram().parseAsync(["node", "ofs-kit", "compile", factory, "--out", repo, "--dry-run"]);
     expect(readdirSync(repo)).toEqual([]);

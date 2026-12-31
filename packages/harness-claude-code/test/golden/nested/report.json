@@ -28,8 +28,23 @@
     },
     {
       "level": "dropped",
+      "setting": "x-inner-start",
+      "message": "The extension key x-inner-start on blueprint stage outer is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-inner-edge",
+      "message": "The extension key x-inner-edge on blueprint stage outer is ignored."
+    },
+    {
+      "level": "dropped",
       "setting": "x-stage",
       "message": "The extension key x-stage on blueprint stage work is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-to-edge",
+      "message": "The extension key x-to-edge on blueprint stage check is ignored."
     },
     {
       "level": "approximate",

@@ -45,7 +45,13 @@ blueprint:
       inputs: The plan.
       outputs: The result.
       start:
-        to: middle
+        x-inner-start: 1
+        to:
+          - stage: middle
+            when: |
+              The plan says so,
+              in so many words.
+            x-inner-edge: 1
       stages:
         middle:
           worker: b
@@ -73,7 +79,12 @@ blueprint:
           worker: d
           inputs: The result.
           prompt: Check it.
-          to: end
+          to:
+            - stage: middle
+              when: It is wrong.
+              x-to-edge: 1
+            - stage: end
+              when: It is right.
       to: again
     again:
       worker: a

@@ -104,6 +104,17 @@ describe("compileFactory", () => {
     expect(r.report).toContainEqual(expect.objectContaining({ level: "approximate", setting: "worker name", workers: ["a:b"] }));
   });
 
+  it("accepts no agent name that Claude Code would skip, and keeps names distinct when case is ignored", async () => {
+    const long = "n".repeat(250);
+    const r = await compileFiles({
+      "factory.yaml": FACTORY,
+      ...FOREMAN,
+      ...Object.fromEntries(["-Dash", "dash", long].map((n) => [`workers/${n}/worker.md`, "---\ndescription: |\n  Two\n  lines.\n---\nHi.\n"])),
+    });
+    expect(r.files.map((f) => f.path.slice(".claude/agents/".length)).sort()).toEqual(["Dash-2.md", "dash.md", "foreman.md", `${long}.md`]);
+    expect(text(r, ".claude/agents/foreman.md")).toContain("- `Dash-2`: Two lines.\n");
+  });
+
   it("uses the new names wherever a renamed worker appears", async () => {
     const r = await compileFiles({
       "factory.yaml": `${FACTORY}blueprint:\n  worker: "f:x"\n  start:\n    to: s\n  stages:\n    s:\n      worker: "a:b"\n      prompt: Do it.\n      to: end\n`,

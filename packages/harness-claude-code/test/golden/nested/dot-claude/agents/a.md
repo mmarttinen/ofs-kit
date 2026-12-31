@@ -23,7 +23,9 @@ Take one stage at a time:
 3. **Choose what comes next** from the stage's "Next" list: the first entry whose condition holds, judged by the stage's outputs and the gate answers. Say which one you chose and why. If none holds, stop and say so instead of picking one.
 4. **On `end`, stop** and return this stage's outputs.
 
-**Start:** `middle`
+**Start:**
+1. `middle`, when: The plan says so,
+   in so many words.
 
 ## `middle`: run by `b`
 
@@ -32,7 +34,9 @@ Take one stage at a time:
 ## `check`: run by `d`
 
 - **Inputs:** The result.
-- **Next:** **end**
+- **Next:**
+  1. `middle`, when: It is wrong.
+  2. **end**, when: It is right.
 
 # Driving the stage `again`
 
