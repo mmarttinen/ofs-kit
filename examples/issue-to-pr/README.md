@@ -3,28 +3,34 @@
 An example factory written in the Open Factory Spec (OFS) v0.1. It takes a
 GitHub issue to a reviewed pull request, with one human gate.
 
-It is plain OFS: nothing in it is specific to ofs-kit, so any OFS runtime can
-run it. It is also ofs-kit's acceptance factory: compile (M2) and run (M3) are
-done when this factory works end to end.
+It is plain OFS with no ofs-kit extensions. It does depend on what OFS leaves
+to the runtime: the `claude-code` harness, Linux Docker runners, and the
+GitHub trigger and filter names. It is also ofs-kit's acceptance factory:
+compile (M2) and run (M3) are done when this factory works end to end.
 
 ## How it works
 
 ```
-start → triage ─┬─ plan_approval gate (a human approves, asks for a revision, or rejects)
-                ├─ revise  → triage
-                ├─ approve → build → report → end
-                └─ not actionable or reject → report → end
+start → triage, then the plan_approval gate if there is a plan
+          ├─ answer 'revise'               → triage (with the feedback)
+          ├─ answer 'approve'              → build → report → end
+          └─ not actionable, or 'reject'   → report → end
 
-build:  start → implement → review ─┬─ changes requested (rounds 1–2) → implement
-                                    └─ approved, or the third review   → end
+build (driven by the implementer):
+  start → implement ─┬─ plan does not hold up → end
+                     └─ pull request open     → review ─┬─ changes requested (reviews 1–2) → implement
+                                                        └─ approved, or the third review   → end
 ```
+
+The gate is a pause inside the triage stage: a human answers it, and the
+edges out of triage read the answer.
 
 | Worker | Role | Does |
 | --- | --- | --- |
-| `foreman` | foreman | Drives the blueprint, waits at the gate, reports on the issue |
+| `foreman` | foreman | Drives the top level: triage, the gate, build, and the report on the issue |
 | `triager` | triage | Reads the issue and the code, and posts a plan on the issue |
-| `implementer` | implement | Implements the approved plan and opens a pull request (`reasoningLevel: high`) |
-| `reviewer` | review | Reviews the pull request against the plan (a stronger model) |
+| `implementer` | implement | Implements the plan, opens a pull request, and drives the review loop (`reasoningLevel: high`) |
+| `reviewer` | review | Reviews the pull request against the plan and posts a comment review (a stronger model) |
 
 Two automations start it:
 - `issue-labeled` runs when an issue gets the `factory` label.
@@ -35,8 +41,9 @@ The shared skill `pull-requests` sets the branch and pull request conventions. T
 ## Using it
 
 1. Copy the directory.
-2. In `factory.yaml`, and in `requiredRepos` in each worker, replace `your-org/your-repo` with your repository.
+2. Replace `your-org/your-repo` with your repository in `factory.yaml` and in the `requiredRepos` of the triager, implementer and reviewer.
 3. Provide the secret named `GITHUB_TOKEN` to runs. The model credentials come from the environment (`auth.source: environment`).
 4. Create a `factory` label in the repository.
 
-Check it with `ofs-kit validate examples/issue-to-pr`.
+Check your copy with `ofs-kit validate <dir>`. Until the CLI is published, build
+ofs-kit and run `node packages/cli/dist/bin.js validate <dir>`.

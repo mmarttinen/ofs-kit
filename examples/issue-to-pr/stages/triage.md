@@ -11,5 +11,5 @@ Triage the issue.
    - risks and open questions.
 5. Post the plan as a comment on the issue, and return it.
 
-If the plan approval gate came back with 'revise', read the feedback on the
-issue and post a revised plan that addresses each point.
+On a revision you are given the plan_approval feedback. Post a revised plan
+that addresses each point of it, quoting the feedback.
