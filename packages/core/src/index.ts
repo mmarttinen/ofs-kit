@@ -3,4 +3,5 @@ export { loadFactory, type BenchmarkSuiteFiles, type LoadResult, type RawFactory
 export type { ParsedFile } from "./source.js";
 export { validateFactory, type ValidationResult } from "./validate.js";
 export type * from "./model.js";
+export { readStagePrompt } from "./prompts.js";
 export { ResolverInvariantError } from "./resolve.js";
