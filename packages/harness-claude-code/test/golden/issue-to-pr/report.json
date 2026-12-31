@@ -37,7 +37,7 @@
     },
     {
       "level": "approximate",
-      "setting": "spawnableBy",
+      "setting": "blueprint",
       "workers": [
         "foreman",
         "implementer"
@@ -46,7 +46,16 @@
     },
     {
       "level": "approximate",
-      "setting": "spawnableBy",
+      "setting": "harness.reasoningLevel",
+      "workers": [
+        "reviewer",
+        "triager"
+      ],
+      "message": "With no reasoning level of its own, the worker takes on that of the worker that starts it, if that one has any."
+    },
+    {
+      "level": "approximate",
+      "setting": "blueprint",
       "workers": [
         "reviewer",
         "triager"
@@ -64,7 +73,7 @@
     {
       "level": "action",
       "setting": "blueprint",
-      "message": "Workers start other workers here, 2 layers deep. Claude Code allows 3 by default; if CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH is set, it must be at least 2."
+      "message": "Workers start other workers here, 2 layers deep. Claude Code allows that by default, but if CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH is set, it must be at least 2."
     },
     {
       "level": "action",
@@ -76,6 +85,11 @@
         "triager"
       ],
       "message": "Set GITHUB_TOKEN in the environment you start Claude Code from. Every worker can read the whole environment."
+    },
+    {
+      "level": "action",
+      "setting": "repositories",
+      "message": "Compile checks out nothing. Start Claude Code in your own checkout of this repository: github:your-org/your-repo."
     }
   ]
 }

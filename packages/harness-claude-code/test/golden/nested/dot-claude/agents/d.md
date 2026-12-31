@@ -14,3 +14,11 @@ You are d.
 Follow these instructions when you are asked to run the stage `work`.
 
 Work.
+
+# Stage `check`
+
+Follow these instructions when you are asked to run the stage `check`.
+
+- **Inputs you are given:** The result.
+
+Check it.

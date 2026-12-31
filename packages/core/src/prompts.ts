@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
 import type { BlueprintLeafStage } from "./model.js";
-import { normalizeText } from "./source.js";
+import { decodeUtf8, normalizeText } from "./source.js";
 
 /**
  * The path of a `prompt: { file }`, normalized relative to the factory root,
@@ -17,5 +17,7 @@ export async function readStagePrompt(root: string, prompt: BlueprintLeafStage["
   if (typeof prompt === "string") return prompt;
   const rel = promptFilePath(prompt.file);
   if (rel === undefined) throw new Error(`Prompt file "${prompt.file}" is outside the factory root`);
-  return normalizeText(await readFile(join(root, rel), "utf8"));
+  const text = decodeUtf8(await readFile(join(root, rel)));
+  if (text === undefined) throw new Error(`Prompt file ${rel} is not valid UTF-8`);
+  return normalizeText(text);
 }

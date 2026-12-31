@@ -3,8 +3,28 @@
   "report": [
     {
       "level": "dropped",
-      "setting": "blueprint",
-      "message": "Stage work is nested too deep: Claude Code lets workers start other workers only 3 layers down, so c cannot dispatch it."
+      "setting": "x-blueprint",
+      "message": "The extension key x-blueprint on the blueprint is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-start",
+      "message": "The extension key x-start on the blueprint is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-edge",
+      "message": "The extension key x-edge on the blueprint is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-prompt",
+      "message": "The extension key x-prompt on blueprint stage plan is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-gate",
+      "message": "The extension key x-gate on blueprint stage plan is ignored."
     },
     {
       "level": "dropped",
@@ -28,7 +48,7 @@
     },
     {
       "level": "approximate",
-      "setting": "spawnableBy",
+      "setting": "blueprint",
       "workers": [
         "a",
         "b",
@@ -39,7 +59,7 @@
     },
     {
       "level": "approximate",
-      "setting": "spawnableBy",
+      "setting": "blueprint",
       "workers": [
         "d"
       ],
@@ -56,7 +76,7 @@
     {
       "level": "action",
       "setting": "blueprint",
-      "message": "Workers start other workers here, 3 layers deep. Claude Code allows 3 by default; if CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH is set, it must be at least 3."
+      "message": "Workers start other workers here, 4 layers deep. Claude Code allows 3 by default: set CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH to at least 4."
     }
   ]
 }

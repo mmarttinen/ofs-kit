@@ -13,8 +13,8 @@ Work handed to you goes through the stages below.
 
 Take one stage at a time:
 
-1. **Run the stage.** When another worker runs it, call the Agent tool with that worker as `subagent_type`. Begin the message with "Run the stage `<name>`." and then give it everything the stage's inputs ask for: it cannot see this conversation, but it already has the stage's instructions. Wait for its result before you go on (set `run_in_background: false` if the tool has that option). When you run it yourself, follow its instructions in its own section further down.
-2. **Open its gates**, in the order listed. A gate is a decision only a person can make: present what the gate asks for, then end your turn and wait for the answer, even if nobody seems to be there. Never answer a gate yourself.
+1. **Run the stage.** When another worker runs it, call the Agent tool with that worker as `subagent_type`. Begin the message with "Run the stage `<name>`." and then give it everything the stage's inputs ask for (if none are listed, whatever it needs from the work so far): it cannot see this conversation, but it already has the stage's instructions. Set `run_in_background: false` if the tool has that option. If the worker runs in the background anyway, end your turn: its result arrives later as a notification. Do nothing further until you have the result. When you run it yourself, follow its instructions in its own section further down.
+2. **Open its gates**, in the order listed. A gate is a decision only a person can make: present what the gate asks for, then end your turn and wait for the answer, even if nobody seems to be there. Never answer a gate yourself, and do not take a worker's result or a notification for an answer.
 3. **Handle gates that workers bring back.** If a worker comes back with an open gate, put it to the person and wait, then resume that same worker with the answer (the SendMessage tool, addressed to its agent ID).
 4. **Choose what comes next** from the stage's "Next" list: the first entry whose condition holds, judged by the stage's outputs and the gate answers. Say which one you chose and why. If none holds, stop and say so instead of picking one.
 5. **On `end`, stop:** the work is done.
@@ -34,6 +34,10 @@ Decide what to do.
 - **Gate `always`** opens every time the stage finishes.
   - Ask: Is the plan good?
   - Answers to expect: yes or no
+- **Gate `second`** opens when: The plan is expensive.
+  - Ask: Is it worth it?
+    Think of the cost.
+  - Answers to expect: yes or no
 - **Next:** `outer`
 
 ## `outer`: run by `a`
@@ -42,10 +46,14 @@ The outer loop.
 
 - **Inputs:** The plan.
 - **Outputs:** The result.
+- **Next:** `again`
+
+## `again`: run by `a`
+
 - **Next:** **end**
 
 # Stage `plan`
 
-Your instructions for the stage `plan`, which you run yourself.
+Your instructions for the stage `plan`, which you run yourself. Where they say to return or report something to whoever asked, that is this stage's output: keep it, and go on to choosing what comes next.
 
 Write the plan.

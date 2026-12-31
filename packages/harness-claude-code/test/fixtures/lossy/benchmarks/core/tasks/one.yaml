@@ -1,0 +1,5 @@
+title: A task
+prompt: Do it.
+successCriteria: It is done.
+startingRepoRefs:
+  - github:acme/app@0123456789abcdef0123456789abcdef01234567

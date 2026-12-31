@@ -1,9 +1,6 @@
 import { readStagePrompt, type Blueprint, type BlueprintEdges, type BlueprintStage, type BlueprintStart, type ResolvedFactory } from "@ofs-kit/core";
 import type { FidelityReport } from "./report.js";
 
-/** By default, Claude Code withholds the Agent tool from subagents this many layers below the main session. */
-const MAX_SUBAGENT_DEPTH = 3;
-
 /** A blueprint scope: the root, or a stage that has stages of its own. */
 interface Scope {
   /** The stage's name and definition; undefined for the root. */
@@ -44,8 +41,8 @@ function rules(scope: Scope): string {
   if (others) {
     run.push(
       "When another worker runs it, call the Agent tool with that worker as `subagent_type`.",
-      "Begin the message with \"Run the stage `<name>`.\" and then give it everything the stage's inputs ask for: it cannot see this conversation, but it already has the stage's instructions.",
-      "Wait for its result before you go on (set `run_in_background: false` if the tool has that option).",
+      "Begin the message with \"Run the stage `<name>`.\" and then give it everything the stage's inputs ask for (if none are listed, whatever it needs from the work so far): it cannot see this conversation, but it already has the stage's instructions.",
+      "Set `run_in_background: false` if the tool has that option. If the worker runs in the background anyway, end your turn: its result arrives later as a notification. Do nothing further until you have the result.",
     );
   }
   if (own) run.push("When you run it yourself, follow its instructions in its own section further down.");
@@ -55,13 +52,13 @@ function rules(scope: Scope): string {
     steps.push(
       nested
         ? "**Open its gates**, in the order listed. A gate is a decision only a person can make, and you cannot reach one: stop and return which gate is open, what it asks, and everything a person needs to decide. You will be resumed with the answer. Never answer a gate yourself."
-        : "**Open its gates**, in the order listed. A gate is a decision only a person can make: present what the gate asks for, then end your turn and wait for the answer, even if nobody seems to be there. Never answer a gate yourself.",
+        : "**Open its gates**, in the order listed. A gate is a decision only a person can make: present what the gate asks for, then end your turn and wait for the answer, even if nobody seems to be there. Never answer a gate yourself, and do not take a worker's result or a notification for an answer.",
     );
   }
   if (relays) {
     steps.push(
       nested
-        ? "**Pass on open gates.** If a worker comes back with an open gate, return it the same way. When you are resumed with the answer, resume that same worker with it (the SendMessage tool, addressed to its agent ID)."
+        ? "**Pass on open gates.** If a worker comes back with an open gate, stop and return it in turn: which gate is open, what it asks, and everything a person needs to decide. When you are resumed with the answer, resume that same worker with it (the SendMessage tool, addressed to its agent ID)."
         : "**Handle gates that workers bring back.** If a worker comes back with an open gate, put it to the person and wait, then resume that same worker with the answer (the SendMessage tool, addressed to its agent ID).",
     );
   }
@@ -110,7 +107,7 @@ function leafSection(name: string, stage: BlueprintStage, inline: boolean, promp
   const lines = [
     `# Stage \`${name}\``,
     "",
-    inline ? `Your instructions for the stage \`${name}\`, which you run yourself.` : `Follow these instructions when you are asked to run the stage \`${name}\`.`,
+    inline ? `Your instructions for the stage \`${name}\`, which you run yourself. Where they say to return or report something to whoever asked, that is this stage's output: keep it, and go on to choosing what comes next.` : `Follow these instructions when you are asked to run the stage \`${name}\`.`,
     "",
   ];
   if (stage.inputs && !inline) lines.push(`- **Inputs you are given:** ${inItem(stage.inputs)}`);
@@ -148,9 +145,6 @@ export async function planBlueprint(factory: ResolvedFactory, blueprint: Bluepri
       if (!inline) {
         dispatchers.add(scope.driver);
         deepest = Math.max(deepest, stageDepth);
-        if (stageDepth > MAX_SUBAGENT_DEPTH) {
-          report.add("dropped", "blueprint", `Stage ${name} is nested too deep: Claude Code lets workers start other workers only ${MAX_SUBAGENT_DEPTH} layers down, so ${scope.driver} cannot dispatch it.`);
-        }
       }
       if (stage.gates) {
         report.add("approximate", "blueprint.gates", "Gates are instructions to stop and ask you; nothing prevents a worker from going past one.");
@@ -166,10 +160,7 @@ export async function planBlueprint(factory: ResolvedFactory, blueprint: Bluepri
   };
   extensions("the blueprint", blueprint, blueprint.start, ...edges(blueprint.start.to));
   await visit({ driver: blueprint.worker, start: blueprint.start, stages: Object.entries(blueprint.stages) }, 0);
-  if (deepest > 1) {
-    const needed = Math.min(deepest, MAX_SUBAGENT_DEPTH);
-    report.add("action", "blueprint", `Workers start other workers here, ${needed} layers deep. Claude Code allows ${MAX_SUBAGENT_DEPTH} by default; if CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH is set, it must be at least ${needed}.`);
-  }
+  report.spawnDepth("blueprint", deepest);
 
   return {
     sections: new Map([...parts].map(([worker, p]) => [worker, [...p.drives, ...p.runs].join("\n\n")])),

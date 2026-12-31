@@ -4,11 +4,14 @@ repositories: []
 workerDefaults:
   model: m
 blueprint:
+  x-blueprint: 1
   worker: foreman
   start:
+    x-start: 1
     to:
       - stage: plan
         when: There is no plan yet.
+        x-edge: 1
       - stage: outer
         when: There is a plan.
   stages:
@@ -23,9 +26,17 @@ blueprint:
         and risks.
       prompt:
         file: ./stages/plan.md
+        x-prompt: 1
       gates:
         always:
           prompt: Is the plan good?
+          outputs: yes or no
+          x-gate: 1
+        second:
+          when: The plan is expensive.
+          prompt: |
+            Is it worth it?
+            Think of the cost.
           outputs: yes or no
       to: outer
     outer:
@@ -57,5 +68,20 @@ blueprint:
                   x-stage: 1
                   to: end
               to: end
+          to: check
+        check:
+          worker: d
+          inputs: The result.
+          prompt: Check it.
+          to: end
+      to: again
+    again:
+      worker: a
+      start:
+        to: retry
+      stages:
+        retry:
+          worker: a
+          prompt: Try once more.
           to: end
       to: end

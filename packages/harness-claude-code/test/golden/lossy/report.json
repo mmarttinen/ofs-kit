@@ -3,6 +3,11 @@
   "report": [
     {
       "level": "dropped",
+      "setting": "skills",
+      "message": "Not copied, because they belong to no skill that a worker sees: skills/shared/notes.md."
+    },
+    {
+      "level": "dropped",
       "setting": "harness.auth",
       "workers": [
         "coder"
@@ -61,12 +66,36 @@
       "workers": [
         "outsider"
       ],
-      "message": "The harness other-harness is not supported; the worker runs on Claude Code instead, without the model and reasoning level meant for other-harness."
+      "message": "The harness other-harness is not supported; the worker runs on Claude Code instead, without the model, reasoning level and credentials meant for other-harness."
     },
     {
       "level": "dropped",
-      "setting": "repositories",
-      "message": "The factory has 2 repositories; workers see only the one you start Claude Code in."
+      "setting": "x-auth",
+      "workers": [
+        "outsider"
+      ],
+      "message": "The extension key x-auth on harness.auth is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-harness",
+      "workers": [
+        "outsider"
+      ],
+      "message": "The extension key x-harness on harness is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "requiredRepos",
+      "workers": [
+        "helper"
+      ],
+      "message": "The worker needs acme/docs, but sees only the repository you start Claude Code in."
+    },
+    {
+      "level": "dropped",
+      "setting": "secrets",
+      "message": "No worker is given the top-level secrets UNUSED; declare them in workerDefaults or a worker."
     },
     {
       "level": "dropped",
@@ -95,6 +124,16 @@
     },
     {
       "level": "dropped",
+      "setting": "scorers",
+      "message": "Not compiled: quality."
+    },
+    {
+      "level": "dropped",
+      "setting": "benchmarks",
+      "message": "Not compiled: core."
+    },
+    {
+      "level": "dropped",
       "setting": "x-factory",
       "message": "The extension key x-factory on factory.yaml is ignored."
     },
@@ -111,10 +150,33 @@
     {
       "level": "approximate",
       "setting": "skills",
+      "message": "The skill group/lint is installed as group-lint, and workers are told so."
+    },
+    {
+      "level": "approximate",
+      "setting": "skills",
+      "message": "The nested skill group/lint moves to the top level, so links from it to files outside its own directory no longer work."
+    },
+    {
+      "level": "approximate",
+      "setting": "skills",
+      "message": "The skill in skills/style-guide calls itself style, but is installed under its directory's name, style-guide."
+    },
+    {
+      "level": "approximate",
+      "setting": "skills",
       "workers": [
         "coder"
       ],
       "message": "The skill style belongs to one worker, but Claude Code shows it (as coder-style) to all of them."
+    },
+    {
+      "level": "approximate",
+      "setting": "skills",
+      "workers": [
+        "coder"
+      ],
+      "message": "The worker's own skill style replaces the factory's, but the worker still sees both. It is told to use its own."
     },
     {
       "level": "approximate",
@@ -149,16 +211,16 @@
         "foreman",
         "outsider"
       ],
-      "message": "Several workers define MCP server docs differently; a worker may get the definition of the worker that started it."
+      "message": "Several workers define MCP server docs differently; a worker may get the main session's definition instead of its own."
     },
     {
       "level": "approximate",
-      "setting": "mcpServers",
+      "setting": "harness.reasoningLevel",
       "workers": [
-        "foreman",
+        "helper",
         "outsider"
       ],
-      "message": "MCP server docs is compiled as streamable HTTP. OFS does not say whether a url is HTTP or SSE, so an SSE-only server will not connect."
+      "message": "With no reasoning level of its own, the worker takes on that of the worker that starts it, if that one has any."
     },
     {
       "level": "approximate",
@@ -196,6 +258,24 @@
         "outsider"
       ],
       "message": "Set TOKEN in the environment you start Claude Code from. Every worker can read the whole environment."
+    },
+    {
+      "level": "action",
+      "setting": "harness.auth",
+      "workers": [
+        "helper"
+      ],
+      "message": "Set ANTHROPIC_API_KEY in the environment you start Claude Code from."
+    },
+    {
+      "level": "action",
+      "setting": "spawnableBy",
+      "message": "Workers start other workers here, 2 layers deep. Claude Code allows that by default, but if CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH is set, it must be at least 2."
+    },
+    {
+      "level": "action",
+      "setting": "repositories",
+      "message": "Compile checks out nothing. Start Claude Code in your own checkout of one of these: acme/app, acme/docs."
     }
   ]
 }

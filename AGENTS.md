@@ -59,7 +59,7 @@ runs the same three.
 | Path | Contents |
 | --- | --- |
 | `packages/core` (`@ofs-kit/core`) | Harness-agnostic: loader, schema validation, cross-file rules, the resolved model; later the `Harness` interface, Blueprint engine, run records, scorers |
-| `packages/cli` (`@ofs-kit/cli`, command `ofs-kit`) | commander CLI; picks a harness package from the resolved `harness.type` |
+| `packages/cli` (`@ofs-kit/cli`, command `ofs-kit`) | commander CLI. `compile` always uses `@ofs-kit/claude-code`; choosing by `harness.type` waits for a second harness |
 | `packages/harness-claude-code` (`@ofs-kit/claude-code`) | Compiles the resolved model to `.claude/` files, in memory; the CLI writes them. The only package that may depend on `@anthropic-ai/claude-agent-sdk` (M3) |
 | `examples/` | Example factories, plain OFS (nothing ofs-kit-specific outside `x-ofs-kit`). A test keeps each one valid with no diagnostics; they are also the end-to-end targets for compile and run |
 | `vendor/open-factory-spec` | The spec submodule. Never edit it |

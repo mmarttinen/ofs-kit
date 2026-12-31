@@ -13,7 +13,7 @@ When you are asked to run the stage `inner`, you drive it: it is made of the sta
 
 Take one stage at a time:
 
-1. **Run the stage.** When another worker runs it, call the Agent tool with that worker as `subagent_type`. Begin the message with "Run the stage `<name>`." and then give it everything the stage's inputs ask for: it cannot see this conversation, but it already has the stage's instructions. Wait for its result before you go on (set `run_in_background: false` if the tool has that option).
+1. **Run the stage.** When another worker runs it, call the Agent tool with that worker as `subagent_type`. Begin the message with "Run the stage `<name>`." and then give it everything the stage's inputs ask for (if none are listed, whatever it needs from the work so far): it cannot see this conversation, but it already has the stage's instructions. Set `run_in_background: false` if the tool has that option. If the worker runs in the background anyway, end your turn: its result arrives later as a notification. Do nothing further until you have the result.
 2. **Open its gates**, in the order listed. A gate is a decision only a person can make, and you cannot reach one: stop and return which gate is open, what it asks, and everything a person needs to decide. You will be resumed with the answer. Never answer a gate yourself.
 3. **Choose what comes next** from the stage's "Next" list: the first entry whose condition holds, judged by the stage's outputs and the gate answers. Say which one you chose and why. If none holds, stop and say so instead of picking one.
 4. **On `end`, stop** and return this stage's outputs.

@@ -17,6 +17,9 @@ export interface FidelityEntry {
 
 const LEVELS: FidelityLevel[] = ["dropped", "approximate", "action"];
 
+/** Layers of workers starting workers that Claude Code allows by default. */
+const DEFAULT_SPAWN_DEPTH = 3;
+
 /** Collects entries, merging the workers of those that say the same thing. */
 export class FidelityReport {
   private readonly items = new Map<string, FidelityEntry>();
@@ -36,6 +39,19 @@ export class FidelityReport {
     for (const key of Object.keys(object)) {
       if (key.startsWith("x-")) this.add("dropped", key, `The extension key ${key} on ${where} is ignored.`, worker);
     }
+  }
+
+  /** Reports what is needed for workers to start other workers `depth` layers below the main session. */
+  spawnDepth(setting: string, depth: number): void {
+    if (depth <= 1) return;
+    this.add(
+      "action",
+      setting,
+      `Workers start other workers here, ${depth} layers deep. ` +
+        (depth > DEFAULT_SPAWN_DEPTH
+          ? `Claude Code allows ${DEFAULT_SPAWN_DEPTH} by default: set CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH to at least ${depth}.`
+          : `Claude Code allows that by default, but if CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH is set, it must be at least ${depth}.`),
+    );
   }
 
   /** Every entry, what was dropped first. */

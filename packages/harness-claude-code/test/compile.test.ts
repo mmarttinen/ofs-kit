@@ -17,7 +17,7 @@ async function compile(root: string): Promise<CompileResult> {
 }
 
 /** Compiles a factory given as path → content. */
-async function compileFiles(files: Record<string, string>): Promise<CompileResult> {
+async function compileFiles(files: Record<string, string | Uint8Array>): Promise<CompileResult> {
   const root = mkdtempSync(join(tmpdir(), "ofs-kit-"));
   for (const [path, content] of Object.entries(files)) {
     await mkdir(dirname(join(root, path)), { recursive: true });
@@ -69,13 +69,8 @@ describe("compileFactory", () => {
   });
 
   it("copies binary skill files unchanged", async () => {
-    const root = mkdtempSync(join(tmpdir(), "ofs-kit-"));
     const bytes = Buffer.from([0xff, 0x00, 0xfe, 0x0d, 0x0a]);
-    for (const [path, content] of Object.entries({ "factory.yaml": FACTORY, ...FOREMAN, "skills/a/SKILL.md": "Hi.\n", "skills/a/data.bin": bytes })) {
-      await mkdir(dirname(join(root, path)), { recursive: true });
-      await writeFile(join(root, path), content);
-    }
-    const { files } = await compile(root);
+    const { files } = await compileFiles({ "factory.yaml": FACTORY, ...FOREMAN, "skills/a/SKILL.md": "Hi.\n", "skills/a/data.bin": bytes });
     expect(Buffer.from(files.find((f) => f.path.endsWith("data.bin"))!.content).equals(bytes)).toBe(true);
   });
 
@@ -107,6 +102,64 @@ describe("compileFactory", () => {
     expect(meta(r, "a-b-2").name).toBe("a-b-2");
     expect(text(r, ".claude/agents/foreman.md")).toContain("- `a-b-2`: ");
     expect(r.report).toContainEqual(expect.objectContaining({ level: "approximate", setting: "worker name", workers: ["a:b"] }));
+  });
+
+  it("uses the new names wherever a renamed worker appears", async () => {
+    const r = await compileFiles({
+      "factory.yaml": `${FACTORY}blueprint:\n  worker: "f:x"\n  start:\n    to: s\n  stages:\n    s:\n      worker: "a:b"\n      prompt: Do it.\n      to: end\n`,
+      "workers/f:x/worker.md": "---\nworkerRole: foreman\n---\nHi.\n",
+      "workers/a:b/worker.md": "---\n---\nHi.\n",
+      "skills/s/SKILL.md": "Shared.\n",
+      "workers/a:b/skills/s/SKILL.md": "Own.\n",
+    });
+    expect(r.foreman).toBe("f-x");
+    expect(text(r, ".claude/agents/f-x.md")).toContain("## `s`: run by `a-b`");
+    expect(r.files.map((f) => f.path)).toContain(".claude/skills/a-b-s/SKILL.md");
+  });
+
+  it.each([
+    ["invalid YAML", "---\nname: s\ndescription: Use when: testing\n---\nBody.\n", '---\nname: "foreman-s"\n---\n---\nname: s\ndescription: Use when: testing\n---\nBody.\n', true],
+    ["frontmatter that is not a mapping", "---\njust text\n---\nBody.\n", '---\nname: "foreman-s"\n---\n---\njust text\n---\nBody.\n', true],
+    ["empty frontmatter", "---\n---\nBody.\n", "---\nname: foreman-s\n---\nBody.\n", false],
+    ["a byte order mark", "\uFEFF---\nname: s\ndescription: D\n---\nBody.\n", "---\nname: foreman-s\ndescription: D\n---\nBody.\n", false],
+    ["CRLF line endings", "---\r\nname: s\r\ndescription: D\r\n---\r\nBody.\r\n", "---\nname: foreman-s\ndescription: D\n---\nBody.\r\n", false],
+  ])("renames a skill with %s", async (_, source, expected, reported) => {
+    const r = await compileFiles({ "factory.yaml": FACTORY, ...FOREMAN, "workers/other/worker.md": "---\n---\n", "skills/s/SKILL.md": "Shared.\n", "workers/foreman/skills/s/SKILL.md": source });
+    expect(text(r, ".claude/skills/foreman-s/SKILL.md")).toBe(expected);
+    expect(r.report.some((e) => e.message.includes("is not a YAML mapping"))).toBe(reported);
+  });
+
+  it("reads stage prompt files with CRLF, and refuses invalid UTF-8", async () => {
+    const stage = (prompt: string | Uint8Array) =>
+      compileFiles({ "factory.yaml": `${FACTORY}blueprint:\n  worker: foreman\n  start:\n    to: s\n  stages:\n    s:\n      worker: foreman\n      prompt:\n        file: s.md\n      to: end\n`, ...FOREMAN, "s.md": prompt });
+    expect(text(await stage("one\r\ntwo\r\n"), ".claude/agents/foreman.md")).toMatch(/one\ntwo\n$/);
+    await expect(stage(Buffer.from([0x63, 0xe9]))).rejects.toThrow("s.md is not valid UTF-8");
+  });
+
+  it("reports how deep workers must be able to nest without a blueprint too", async () => {
+    const chain = (names: string[]) =>
+      compileFiles({
+        "factory.yaml": FACTORY,
+        ...FOREMAN,
+        ...Object.fromEntries(names.map((n, i) => [`workers/${n}/worker.md`, `---\nspawnableBy: [${names[i - 1] ?? "foreman"}, ${n}]\n---\nHi.\n`])),
+      });
+    const depth = (r: CompileResult) => r.report.filter((e) => e.message.includes("layers deep")).map((e) => [e.level, e.message]);
+    expect(depth(await chain(["a"]))).toEqual([]);
+    expect(depth(await chain(["a", "b"]))).toEqual([["action", expect.stringMatching(/2 layers deep.*at least 2\./)]]);
+    const deep = await chain(["a", "b", "c", "d"]);
+    expect(depth(deep)).toEqual([["action", expect.stringMatching(/4 layers deep.*3 by default.*at least 4\./)]]);
+    // A worker that lists itself may start another copy of itself.
+    expect(text(deep, ".claude/agents/d.md")).toContain("- `d`: ");
+  });
+
+  it.each(["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"])("asks for %s, which Claude Code reads itself", async (name) => {
+    const r = await compileFiles({ "factory.yaml": FACTORY, "workers/foreman/worker.md": `---\nworkerRole: foreman\nharness:\n  auth:\n    source: secret\n    secretName: ${name}\n---\nHi.\n` });
+    expect(r.report.filter((e) => e.setting === "harness.auth")).toEqual([expect.objectContaining({ level: "action", message: expect.stringContaining(`Set ${name} `) as string })]);
+  });
+
+  it("withholds servers under the name Claude Code gives their tools", async () => {
+    const r = await compileFiles({ "factory.yaml": FACTORY, ...FOREMAN, "workers/a/worker.md": "---\nmcpServers:\n  my.server:\n    command: x\n---\nHi.\n" });
+    expect(meta(r, "foreman").disallowedTools).toEqual(["mcp__my_server"]);
   });
 
   it("does not withhold a server when that would withhold the worker's own", async () => {

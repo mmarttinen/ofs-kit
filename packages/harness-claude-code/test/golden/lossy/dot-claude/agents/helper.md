@@ -9,6 +9,8 @@ disallowedTools:
   - mcp__docs
 ---
 
+You are the helper worker of the lossy factory.
+
 # Your skills
 
 These skills are installed under another name. When your instructions name the skill on the left, use the one on the right:

@@ -6,6 +6,7 @@ repositories:
     x-team: core
   - owner: acme
     name: docs
+secrets: [TOKEN, UNUSED]
 networkPolicy: {}
 cloudProviders:
   aws:

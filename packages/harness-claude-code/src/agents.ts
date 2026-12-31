@@ -8,7 +8,7 @@ import type { OutputFile } from "./skills.js";
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 
 /** Variables Claude Code itself reads its credentials from. */
-const CREDENTIALS = ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"];
+const CREDENTIALS = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"];
 
 /** The harness type this package compiles for. */
 export const HARNESS_TYPE = "claude-code";
@@ -37,13 +37,27 @@ function mcpServer(name: string, server: McpServer, worker: string, report: Fide
   report.extensions(`MCP server ${name}`, server, worker);
   const own = Object.fromEntries(Object.entries(server).filter(([k]) => !k.startsWith("x-")));
   if (server.url === undefined) return { type: "stdio", ...own };
-  report.add("approximate", "mcpServers", `MCP server ${name} is compiled as streamable HTTP. OFS does not say whether a url is HTTP or SSE, so an SSE-only server will not connect.`, worker);
+  // OFS does not say whether a url is HTTP or SSE. Claude Code tries HTTP first and falls back to SSE.
   return { type: "http", ...own, url: server.url.trim() };
 }
 
 /** Workers that `worker` may dispatch in a factory without a blueprint. */
 function dispatchable(factory: ResolvedFactory, worker: string): ResolvedWorker[] {
-  return [...factory.workers.values()].filter((w) => w.name !== worker && w.spawnableBy.includes(worker));
+  return [...factory.workers.values()].filter((w) => {
+    // An omitted `spawnableBy` means the foreman, which does not make the foreman start itself.
+    if (w.name === worker && worker === factory.foreman) return false;
+    return w.spawnableBy.includes(worker);
+  });
+}
+
+/** How many layers below the main session the workers of a factory without a blueprint can end up. */
+export function spawnDepth(factory: ResolvedFactory): number {
+  const seen = new Set([factory.foreman]);
+  let depth = 0;
+  for (let layer = [factory.foreman]; ; depth++) {
+    layer = layer.flatMap((w) => dispatchable(factory, w).map((d) => d.name)).filter((n) => !seen.has(n) && seen.add(n));
+    if (layer.length === 0) return depth;
+  }
 }
 
 function rosterSection(workers: ResolvedWorker[], agents: Map<string, string>): string {
@@ -87,7 +101,7 @@ export function compileAgent(
 
   // Harness. A model or effort meant for another harness means nothing here.
   if (harness.type !== undefined && harness.type !== HARNESS_TYPE) {
-    drop("harness", `The harness ${harness.type} is not supported; the worker runs on Claude Code instead, without the model and reasoning level meant for ${harness.type}.`);
+    drop("harness", `The harness ${harness.type} is not supported; the worker runs on Claude Code instead, without the model, reasoning level and credentials meant for ${harness.type}.`);
   } else {
     if (harness.model !== undefined) meta.model = harness.model;
     const effort = harness.reasoningLevel?.trim().toLowerCase();
@@ -100,29 +114,34 @@ export function compileAgent(
     } else if (harness.auth?.source === "secret") {
       drop("harness.auth", `Claude Code signs in once for all workers, so the secret ${harness.auth.secretName} is not used. Sign in, or set ANTHROPIC_API_KEY, before you start.`);
     }
-    if (harness.auth) report.extensions("harness.auth", harness.auth, name);
   }
+  if (harness.auth) report.extensions("harness.auth", harness.auth, name);
   if (meta.model === undefined && name !== factory.foreman) {
     report.add("approximate", "harness.model", "With no model of its own, the worker runs on the model of the worker that starts it.", name);
+  }
+  const someEffort = [...factory.workers.values()].some((w) => w.settings.harness.reasoningLevel !== undefined);
+  if (meta.effort === undefined && someEffort && name !== factory.foreman) {
+    report.add("approximate", "harness.reasoningLevel", "With no reasoning level of its own, the worker takes on that of the worker that starts it, if that one has any.", name);
   }
   report.extensions("harness", harness.extensions, name);
   report.extensions("the worker", worker.extensions, name);
 
-  // Tools a worker must not have. Subagents inherit the MCP servers of whoever starts them.
+  // Tools a worker must not have. Subagents inherit the MCP servers of the main session.
+  const spawning = blueprint ? "blueprint" : "spawnableBy";
   const denied: string[] = [];
   const team = blueprint ? [] : dispatchable(factory, name);
   if (blueprint ? !blueprint.dispatchers.has(name) : team.length === 0) {
     denied.push("Agent");
-    report.add("approximate", "spawnableBy", "Workers that may not start other workers have no Agent tool, so they also cannot use Claude Code's built-in subagents.", name);
+    report.add("approximate", spawning, "Workers that may not start other workers have no Agent tool, so they also cannot use Claude Code's built-in subagents.", name);
   } else {
-    report.add("approximate", "spawnableBy", "The worker is told which workers it may start, but is not prevented from starting others.", name);
+    report.add("approximate", spawning, "The worker is told which workers it may start, but is not prevented from starting others.", name);
   }
   const own = Object.entries(settings.mcpServers);
   for (const other of factory.workers.values()) {
     for (const [server, config] of Object.entries(other.settings.mcpServers)) {
       const mine = settings.mcpServers[server];
       if (mine !== undefined) {
-        if (JSON.stringify(mine) !== JSON.stringify(config)) report.add("approximate", "mcpServers", `Several workers define MCP server ${server} differently; a worker may get the definition of the worker that started it.`, name);
+        if (JSON.stringify(mine) !== JSON.stringify(config)) report.add("approximate", "mcpServers", `Several workers define MCP server ${server} differently; a worker may get the main session's definition instead of its own.`, name);
       } else if (own.some(([o]) => toolPrefix(o).startsWith(`${toolPrefix(server)}__`) || toolPrefix(o) === toolPrefix(server))) {
         report.add("approximate", "mcpServers", `MCP server ${server} of another worker cannot be withheld, because its name overlaps one of this worker's own.`, name);
       } else if (!denied.includes(toolPrefix(server))) {
@@ -144,17 +163,17 @@ export function compileAgent(
   }
 
   const body = [
-    worker.prompt.trim(),
+    worker.prompt.trim() || `You are the ${name} worker of the ${factory.name} factory.`,
     blueprint?.sections.get(name),
     team.length > 0 ? rosterSection(team, agents) : undefined,
     skillsSection(worker, skillNames),
-  ].filter((s) => s !== undefined && s !== "");
+  ].filter((s) => s !== undefined);
   const text = [
     "---",
     `# Generated by ofs-kit from ${worker.file}. Edit the factory and compile again; do not edit this file.`,
     `${stringify(meta, { lineWidth: 0 })}---`,
     "",
-    body.length > 0 ? body.join("\n\n") : `You are the ${name} worker of the ${factory.name} factory.`,
+    body.join("\n\n"),
     "",
   ].join("\n");
   return { path: `.claude/agents/${agents.get(name)!}.md`, content: Buffer.from(text), executable: false };
