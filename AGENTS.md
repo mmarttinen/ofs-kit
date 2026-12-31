@@ -60,6 +60,7 @@ runs the same three.
 | `packages/core` (`@ofs-kit/core`) | Harness-agnostic: loader, schema validation, cross-file rules, the resolved model; later the `Harness` interface, Blueprint engine, run records, scorers |
 | `packages/cli` (`@ofs-kit/cli`, command `ofs-kit`) | commander CLI; picks a harness package from the resolved `harness.type` |
 | `packages/harness-claude-code` (`@ofs-kit/claude-code`) | Not created yet (M2). The only package that may depend on `@anthropic-ai/claude-agent-sdk` |
+| `examples/` | Example factories, plain OFS (nothing ofs-kit-specific outside `x-ofs-kit`). A test keeps each one valid with no diagnostics; they are also the end-to-end targets for compile and run |
 | `vendor/open-factory-spec` | The spec submodule. Never edit it |
 | `docs/spec-notes.md` | Rule → error code reference |
 | `docs/brief.md` | Original project brief (historical, not updated) |

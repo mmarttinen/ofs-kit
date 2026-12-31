@@ -1,0 +1,96 @@
+schemaVersion: "0.1"
+name: issue-to-pr
+description: >-
+  Takes a GitHub issue to a reviewed pull request. A triage worker plans the
+  change, a human approves the plan, then an implementer and a reviewer
+  iterate until the pull request is ready.
+
+codeForges: [github]
+repositories:
+  # Replace with the repository this factory works on.
+  - owner: your-org
+    name: your-repo
+
+secrets: [GITHUB_TOKEN]
+
+workerDefaults:
+  harness:
+    type: claude-code
+    model: claude-sonnet-5-6
+    auth:
+      source: environment
+  runner: linux
+  secrets: [GITHUB_TOKEN]
+
+blueprint:
+  worker: foreman
+  start:
+    to: triage
+  stages:
+    triage:
+      worker: triager
+      inputs: >-
+        The GitHub issue, with its title, body, labels and comments. On a
+        revision, the plan_approval feedback.
+      outputs: >-
+        Whether the issue is actionable. If it is, a plan: the files to change,
+        the approach, the tests to add, and the risks.
+      prompt:
+        file: stages/triage.md
+      gates:
+        plan_approval:
+          when: The issue is actionable and the triager wrote a plan.
+          prompt: >-
+            Read the plan posted on the issue. Approve it, ask for a revision
+            with your feedback, or reject the issue.
+          outputs: "'approve', 'revise' with feedback, or 'reject' with a reason."
+      to:
+        - stage: triage
+          when: The plan_approval answer is 'revise'.
+        - stage: build
+          when: The plan_approval answer is 'approve'.
+        - stage: report
+          when: The issue is not actionable, or the plan_approval answer is 'reject'.
+
+    build:
+      worker: implementer
+      inputs: The approved plan and the issue.
+      outputs: >-
+        The pull request URL, the final review verdict and any findings left
+        open; or, if the implementer stopped, why.
+      start:
+        to: implement
+      stages:
+        implement:
+          worker: implementer
+          inputs: The approved plan, and the reviewer's findings on later rounds.
+          outputs: >-
+            The branch, the pull request URL and the test output; or why the
+            implementer stopped without a pull request.
+          prompt:
+            file: stages/implement.md
+          to:
+            - stage: end
+              when: The implementer stopped because the plan does not hold up.
+            - stage: review
+              when: The pull request is open and up to date.
+        review:
+          worker: reviewer
+          inputs: The pull request URL and the approved plan.
+          outputs: "'approved', or 'changes requested' with a list of findings."
+          prompt:
+            file: stages/review.md
+          to:
+            - stage: implement
+              when: The reviewer requested changes and this was the first or second review.
+            - stage: end
+              when: The reviewer approved, or this was the third review.
+      to: report
+
+    report:
+      worker: foreman
+      prompt: >-
+        Comment on the issue with the outcome: the pull request link and any
+        findings left open, why the implementer stopped, or why the issue was
+        not taken on.
+      to: end
