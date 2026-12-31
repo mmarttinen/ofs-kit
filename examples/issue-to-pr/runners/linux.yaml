@@ -1,0 +1,7 @@
+description: Linux container for working on the target repository.
+platform:
+  os: linux
+  linux:
+    dockerImage: node:22-bookworm
+setupCommands:
+  - apt-get update && apt-get install -y --no-install-recommends gh
