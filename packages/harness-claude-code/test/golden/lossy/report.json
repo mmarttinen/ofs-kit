@@ -1,0 +1,201 @@
+{
+  "foreman": "foreman",
+  "report": [
+    {
+      "level": "dropped",
+      "setting": "harness.auth",
+      "workers": [
+        "coder"
+      ],
+      "message": "Claude Code signs in once for all workers, so the secret CODER_KEY is not used. Sign in, or set ANTHROPIC_API_KEY, before you start."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-worker",
+      "workers": [
+        "coder"
+      ],
+      "message": "The extension key x-worker on the worker is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "runner",
+      "workers": [
+        "coder",
+        "foreman",
+        "helper",
+        "outsider"
+      ],
+      "message": "The runner linux is not used: workers run wherever you start Claude Code, with no sandbox of their own."
+    },
+    {
+      "level": "dropped",
+      "setting": "networkPolicy",
+      "workers": [
+        "coder",
+        "foreman",
+        "helper",
+        "outsider"
+      ],
+      "message": "Network access is not restricted."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-note",
+      "workers": [
+        "foreman"
+      ],
+      "message": "The extension key x-note on MCP server docs is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "harness.reasoningLevel",
+      "workers": [
+        "helper"
+      ],
+      "message": "Claude Code has no reasoning level \"minimal\" (it has low, medium, high, xhigh, max)."
+    },
+    {
+      "level": "dropped",
+      "setting": "harness",
+      "workers": [
+        "outsider"
+      ],
+      "message": "The harness other-harness is not supported; the worker runs on Claude Code instead, without the model and reasoning level meant for other-harness."
+    },
+    {
+      "level": "dropped",
+      "setting": "repositories",
+      "message": "The factory has 2 repositories; workers see only the one you start Claude Code in."
+    },
+    {
+      "level": "dropped",
+      "setting": "mcpServers",
+      "message": "The top-level mcpServers of factory.yaml reach no worker; declare them in workerDefaults."
+    },
+    {
+      "level": "dropped",
+      "setting": "cloudProviders",
+      "message": "Cloud identity federation is not set up."
+    },
+    {
+      "level": "dropped",
+      "setting": "integrations",
+      "message": "The integration slack is not set up."
+    },
+    {
+      "level": "dropped",
+      "setting": "automations",
+      "message": "Not compiled: nightly."
+    },
+    {
+      "level": "dropped",
+      "setting": "webhooks",
+      "message": "Not compiled: alerts."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-factory",
+      "message": "The extension key x-factory on factory.yaml is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-defaults",
+      "message": "The extension key x-defaults on workerDefaults is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-team",
+      "message": "The extension key x-team on repository acme/app is ignored."
+    },
+    {
+      "level": "approximate",
+      "setting": "skills",
+      "workers": [
+        "coder"
+      ],
+      "message": "The skill style belongs to one worker, but Claude Code shows it (as coder-style) to all of them."
+    },
+    {
+      "level": "approximate",
+      "setting": "skills",
+      "workers": [
+        "coder"
+      ],
+      "message": "The skill testing belongs to one worker, but Claude Code shows it (as testing) to all of them."
+    },
+    {
+      "level": "approximate",
+      "setting": "harness.model",
+      "workers": [
+        "coder",
+        "outsider"
+      ],
+      "message": "With no model of its own, the worker runs on the model of the worker that starts it."
+    },
+    {
+      "level": "approximate",
+      "setting": "spawnableBy",
+      "workers": [
+        "coder",
+        "foreman"
+      ],
+      "message": "The worker is told which workers it may start, but is not prevented from starting others."
+    },
+    {
+      "level": "approximate",
+      "setting": "mcpServers",
+      "workers": [
+        "foreman",
+        "outsider"
+      ],
+      "message": "Several workers define MCP server docs differently; a worker may get the definition of the worker that started it."
+    },
+    {
+      "level": "approximate",
+      "setting": "mcpServers",
+      "workers": [
+        "foreman",
+        "outsider"
+      ],
+      "message": "MCP server docs is compiled as streamable HTTP. OFS does not say whether a url is HTTP or SSE, so an SSE-only server will not connect."
+    },
+    {
+      "level": "approximate",
+      "setting": "spawnableBy",
+      "workers": [
+        "helper",
+        "outsider"
+      ],
+      "message": "Workers that may not start other workers have no Agent tool, so they also cannot use Claude Code's built-in subagents."
+    },
+    {
+      "level": "approximate",
+      "setting": "worker prompt",
+      "workers": [
+        "foreman"
+      ],
+      "message": "The foreman's prompt replaces Claude Code's own system prompt in the main session. Your CLAUDE.md files still reach every worker."
+    },
+    {
+      "level": "action",
+      "setting": "mcpServers",
+      "workers": [
+        "coder",
+        "foreman",
+        "outsider"
+      ],
+      "message": "Claude Code starts these MCP servers only in a folder you have trusted: run `claude` there once and accept the prompt."
+    },
+    {
+      "level": "action",
+      "setting": "secrets",
+      "workers": [
+        "coder",
+        "foreman",
+        "outsider"
+      ],
+      "message": "Set TOKEN in the environment you start Claude Code from. Every worker can read the whole environment."
+    }
+  ]
+}

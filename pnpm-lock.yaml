@@ -23,6 +23,9 @@ importers:
 
   packages/cli:
     dependencies:
+      '@ofs-kit/claude-code':
+        specifier: workspace:*
+        version: link:../harness-claude-code
       '@ofs-kit/core':
         specifier: workspace:*
         version: link:../core
@@ -35,6 +38,15 @@ importers:
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+
+  packages/harness-claude-code:
+    dependencies:
+      '@ofs-kit/core':
+        specifier: workspace:*
+        version: link:../core
       yaml:
         specifier: ^2.9.1
         version: 2.9.1

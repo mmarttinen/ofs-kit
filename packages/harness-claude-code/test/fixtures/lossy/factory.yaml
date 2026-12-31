@@ -1,0 +1,29 @@
+schemaVersion: "0.1"
+name: lossy
+repositories:
+  - owner: acme
+    name: app
+    x-team: core
+  - owner: acme
+    name: docs
+networkPolicy: {}
+cloudProviders:
+  aws:
+    roleArn: arn:aws:iam::123456789012:role/factory
+integrations:
+  - type: slack
+mcpServers:
+  unused:
+    url: https://unused.example.com/mcp
+workerDefaults:
+  model: default-model
+  runner: linux
+  secrets: [TOKEN]
+  mcpServers:
+    docs:
+      url: " https://docs.example.com/mcp"
+      headers:
+        Authorization: Bearer ${TOKEN}
+      x-note: ignored
+  x-defaults: 1
+x-factory: 1

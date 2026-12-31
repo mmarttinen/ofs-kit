@@ -1,0 +1,61 @@
+schemaVersion: "0.1"
+name: nested
+repositories: []
+workerDefaults:
+  model: m
+blueprint:
+  worker: foreman
+  start:
+    to:
+      - stage: plan
+        when: There is no plan yet.
+      - stage: outer
+        when: There is a plan.
+  stages:
+    plan:
+      displayName: Plan it
+      description: Decide what to do.
+      worker: foreman
+      outputs: |
+        A plan with:
+        - steps
+
+        and risks.
+      prompt:
+        file: ./stages/plan.md
+      gates:
+        always:
+          prompt: Is the plan good?
+          outputs: yes or no
+      to: outer
+    outer:
+      worker: a
+      description: The outer loop.
+      inputs: The plan.
+      outputs: The result.
+      start:
+        to: middle
+      stages:
+        middle:
+          worker: b
+          start:
+            to: inner
+          stages:
+            inner:
+              worker: c
+              start:
+                to: work
+              stages:
+                work:
+                  worker: d
+                  prompt: Work.
+                  gates:
+                    deep:
+                      when: The work is risky.
+                      prompt: Go on?
+                      outputs: go or stop
+                  x-stage: 1
+                  to: end
+              to: end
+          to: end
+      to: end

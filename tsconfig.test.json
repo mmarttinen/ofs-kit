@@ -5,7 +5,10 @@
     "declaration": false,
     "declarationMap": false,
     "noEmit": true,
-    "paths": { "@ofs-kit/core": ["./packages/core/src/index.ts"] }
+    "paths": {
+      "@ofs-kit/core": ["./packages/core/src/index.ts"],
+      "@ofs-kit/claude-code": ["./packages/harness-claude-code/src/index.ts"]
+    }
   },
   "include": ["packages/*/src", "packages/*/test", "vitest.config.ts"]
 }
