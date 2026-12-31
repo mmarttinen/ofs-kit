@@ -52,6 +52,11 @@
         "foreman"
       ],
       "message": "The foreman's prompt replaces Claude Code's own system prompt in the main session. Your CLAUDE.md files still reach every worker."
+    },
+    {
+      "level": "action",
+      "setting": "blueprint",
+      "message": "Workers start other workers here, 3 layers deep. Claude Code allows 3 by default; if CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH is set, it must be at least 3."
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { readStagePrompt, type Blueprint, type BlueprintEdges, type BlueprintStage, type BlueprintStart, type ResolvedFactory } from "@ofs-kit/core";
 import type { FidelityReport } from "./report.js";
 
-/** Claude Code withholds the Agent tool from subagents this many layers below the main session. */
+/** By default, Claude Code withholds the Agent tool from subagents this many layers below the main session. */
 const MAX_SUBAGENT_DEPTH = 3;
 
 /** A blueprint scope: the root, or a stage that has stages of its own. */
@@ -139,6 +139,7 @@ export async function planBlueprint(factory: ResolvedFactory, blueprint: Bluepri
 
   report.add("approximate", "blueprint", "Workers follow the blueprint as written instructions; nothing enforces its stages, transitions or round limits.");
 
+  let deepest = 0;
   const visit = async (scope: Scope, depth: number): Promise<void> => {
     partsOf(scope.driver).drives.push(scopeSection(scope, agents));
     for (const [name, stage] of scope.stages) {
@@ -146,6 +147,7 @@ export async function planBlueprint(factory: ResolvedFactory, blueprint: Bluepri
       const stageDepth = inline ? depth : depth + 1;
       if (!inline) {
         dispatchers.add(scope.driver);
+        deepest = Math.max(deepest, stageDepth);
         if (stageDepth > MAX_SUBAGENT_DEPTH) {
           report.add("dropped", "blueprint", `Stage ${name} is nested too deep: Claude Code lets workers start other workers only ${MAX_SUBAGENT_DEPTH} layers down, so ${scope.driver} cannot dispatch it.`);
         }
@@ -164,6 +166,10 @@ export async function planBlueprint(factory: ResolvedFactory, blueprint: Bluepri
   };
   extensions("the blueprint", blueprint, blueprint.start, ...edges(blueprint.start.to));
   await visit({ driver: blueprint.worker, start: blueprint.start, stages: Object.entries(blueprint.stages) }, 0);
+  if (deepest > 1) {
+    const needed = Math.min(deepest, MAX_SUBAGENT_DEPTH);
+    report.add("action", "blueprint", `Workers start other workers here, ${needed} layers deep. Claude Code allows ${MAX_SUBAGENT_DEPTH} by default; if CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH is set, it must be at least ${needed}.`);
+  }
 
   return {
     sections: new Map([...parts].map(([worker, p]) => [worker, [...p.drives, ...p.runs].join("\n\n")])),

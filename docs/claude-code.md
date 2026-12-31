@@ -58,7 +58,10 @@ the round limits or the gates; that is what `ofs-kit run` (M3) is for.
 
 Only the main session can ask you something. A gate inside a nested scope is
 returned to the foreman, which asks you and then resumes the worker. Claude Code
-lets workers start other workers three layers down; deeper stages are reported.
+lets workers start other workers three layers down by default; deeper stages are
+reported. `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` can lower that limit, and some
+hosted environments set it to 1, which stops nested scopes from working as
+written.
 
 ## Files ofs-kit writes
 
