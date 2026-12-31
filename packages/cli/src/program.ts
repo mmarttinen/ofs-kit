@@ -27,7 +27,7 @@ export function createProgram(): Command {
     .argument("[dir]", "factory root (the directory containing factory.yaml)", ".")
     .requiredOption("--out <repo>", "repository to write .claude/ files to")
     .option("--dry-run", "show what would change without writing anything")
-    .option("--force", "overwrite files that ofs-kit did not write or that were edited since")
+    .option("--force", "replace or delete files in the way, even if ofs-kit did not write them or they were edited since")
     .option("--json", "print the result as JSON")
     .action(async (dir: string, options: CompileOptions) => {
       process.exitCode = await runCompile(dir, options);

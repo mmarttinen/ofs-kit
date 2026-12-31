@@ -1,7 +1,7 @@
 import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { compileFactory, type FidelityEntry, type FidelityLevel } from "@ofs-kit/claude-code";
-import { validateFactory } from "@ofs-kit/core";
+import { ResolverInvariantError, validateFactory } from "@ofs-kit/core";
 import { formatDiagnostic } from "./validate.js";
 import { writeFiles } from "./write.js";
 
@@ -29,13 +29,15 @@ function formatReport(report: FidelityEntry[]): string {
   return text;
 }
 
+const reason = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
 /** Quotes an argument for a POSIX shell when it needs it. */
 const shellArg = (s: string) => (/^[\w./-]+$/.test(s) ? s : `'${s.replaceAll("'", "'\\''")}'`);
 
 /**
  * Runs `ofs-kit compile`; returns the process exit code: 0 compiled, 1 when
  * the factory is invalid or a file is in the way (nothing is written then),
- * 2 when a directory cannot be read or written.
+ * 2 when something cannot be read or written (or on an internal error).
  */
 export async function runCompile(
   dir: string,
@@ -47,7 +49,9 @@ export async function runCompile(
   const target = resolve(options.out);
   const json = (value: object) => out(`${JSON.stringify({ root, out: target, ...value }, null, 2)}\n`);
   try {
-    const validation = await validateFactory(root);
+    const validation = await validateFactory(root).catch((e: unknown) => {
+      throw e instanceof ResolverInvariantError ? e : new Error(`cannot read factory root ${dir}: ${reason(e)}`);
+    });
     const { diagnostics } = validation;
     if (!validation.valid) {
       if (options.json) json({ compiled: false, diagnostics });
@@ -57,7 +61,10 @@ export async function runCompile(
       }
       return 1;
     }
-    if (!(await stat(target)).isDirectory()) throw new Error(`${options.out} is not a directory`);
+    const info = await stat(target).catch((e: unknown) => {
+      throw new Error(`cannot read --out ${options.out}: ${reason(e)}`);
+    });
+    if (!info.isDirectory()) throw new Error(`--out ${options.out} is not a directory`);
 
     const { files, report, foreman } = await compileFactory(validation);
     const { changes, conflicts } = await writeFiles(target, files, options);
@@ -71,7 +78,7 @@ export async function runCompile(
     for (const d of diagnostics) err(`${formatDiagnostic(d)}\n`);
     if (!compiled) {
       for (const c of conflicts) err(`${c.path}: ${c.reason}\n`);
-      err(`Nothing was written.${conflicts.every((c) => c.forceable) ? " Use --force to replace these files." : ""}\n`);
+      err(`Nothing was written.${conflicts.every((c) => c.forceable) ? " Use --force to replace them, or delete those no longer produced." : ""}\n`);
       return 1;
     }
     for (const c of changes) if (c.action !== "unchanged") out(`${c.action} ${c.path}\n`);
@@ -81,7 +88,7 @@ export async function runCompile(
     out(options.dryRun ? "\nDry run: nothing was written.\n" : `\nStart the factory from ${options.out} with: ${run}\n`);
     return 0;
   } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
+    const error = reason(e);
     if (options.json) json({ compiled: false, error });
     else err(`ofs-kit: ${error}\n`);
     return 2;
