@@ -24,7 +24,7 @@ intake beyond GitHub, and runners other than Linux Docker.
 Roadmap (each milestone ends with an npm release):
 
 1. **M1 Validate:** loader, schemas, cross-file rules, `validate`, `init`. *In progress: `init` and the release are left (#5, #6, #7).*
-2. **M2 Compile:** Claude Code agents and skills, fidelity report, GitHub Actions workflows. *In progress: all but the workflows (#15).*
+2. **M2 Compile:** Claude Code agents and skills, fidelity report, GitHub Actions workflows. *In progress: the workflows and the warning for an unsupported harness are left (#15).*
 3. **M3 Run:** Claude Agent SDK harness, Blueprint state machine, gates with resume, Docker runners, run records (#16).
 4. **M4 Measure:** scorers and benchmark suites (#17).
 
@@ -32,12 +32,12 @@ Roadmap (each milestone ends with an npm release):
 
 - The backlog is the repository's
   [GitHub issues](https://github.com/mmarttinen/ofs-kit/issues). Each one states
-  its scope and when it is done; the milestone issues also list what is left and
-  what has been verified. Where an issue and `docs/brief.md` disagree, the issue
-  is newer.
+  its scope, and the larger ones say when they are done. #15 also lists what is
+  left and what has been verified. Where an issue and `docs/brief.md` disagree,
+  the issue is newer. Where an issue and this file disagree, ask.
 - Merged pull requests hold the reasoning behind the code: what was decided, what
-  the review found, and what was left open. Read the one that added the code you
-  are changing (`git log --first-parent main`).
+  the review found (from PR #4 on), and what was left open. Read the one that
+  added the code you are changing (`git log --first-parent main`).
 - Some issues need a decision from the maintainer and say so (#5 and #14, for
   example). Ask; don't decide for them. Publishing to npm, repository settings
   and merging are also theirs to do or approve.
@@ -58,16 +58,18 @@ Roadmap (each milestone ends with an npm release):
 - `docs/claude-code.md` is the current mapping from OFS to Claude Code.
 - `docs/brief.md` is the original project brief: planned CLI commands and
   milestone done criteria. It is planning context, kept verbatim and not
-  updated; this file, the issues and the spec win over it. Its Claude Code
-  mapping table is superseded by `docs/claude-code.md`: the foreman is not a
-  `CLAUDE.md` section, and nothing is written to `.mcp.json`.
+  updated; this file, the issues and the spec win over it. What it says about
+  `compile`'s output is superseded by `docs/claude-code.md`: the foreman is not a
+  `CLAUDE.md` section, and nothing is written to `.mcp.json`. What it says about
+  workflows, running and scoring is still only a plan.
 - To move the spec pin: update the submodule, run `pnpm test`, and record any
   new rules or disagreements in `docs/spec-notes.md`.
 
 ## Commands
 
-Needs Node.js 22 or later and the pnpm version in `package.json`
-(`corepack enable` provides it).
+Needs Node.js 22.12 or later (CI uses 22) and the pnpm version in `package.json`.
+`corepack enable` provides pnpm; Node 25 and later don't include corepack, so run
+`npm install -g corepack` first.
 
 ```sh
 git submodule update --init   # needed once; the build reads the vendored schemas
@@ -148,8 +150,13 @@ in `docs/spec-notes.md` §4; fixtures with a `resolved.json` pin them.
     can't run it, say so in the PR.
   - Give the repository a local bare remote, and put a fake `gh` first on `PATH`
     that serves one issue and records what it is asked to post. None is checked in.
-  - Start it with `claude --agent foreman`, or `claude -p --agent foreman` without
-    a terminal. Answer the `plan_approval` gate yourself.
+  - Use a disposable container or VM: the workers run commands.
+  - Start it with `claude --agent foreman "Take issue #<n> through the blueprint."`
+    and answer the `plan_approval` gate yourself.
+  - Without a terminal, add `-p`, and a `--permission-mode` or `--allowedTools`
+    that lets the workers edit files and run `git` and `gh`; otherwise Claude Code
+    denies those calls. The run ends at the gate: answer it with
+    `claude -p --resume <session-id> "approve"` and the same flags.
   - Nested scopes need workers that can start workers. Check that
     `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` is not set to 1, as some hosted
     environments do.
@@ -158,7 +165,7 @@ in `docs/spec-notes.md` §4; fixtures with a `resolved.json` pin them.
 
 ## Adding or changing a validation rule
 
-Tests enforce each step, so a half-done rule fails CI:
+Tests enforce most of this, so a half-done `OFS-*` rule fails CI:
 
 1. Add the code to `CODES` with severity, `specRef` and a one-line summary.
 2. Implement it: a schema-error mapping in `codeFor()` in `schema.ts`, or a
@@ -172,6 +179,16 @@ Tests enforce each step, so a half-done rule fails CI:
    and list it in `UNIT_TESTED` in `test/coverage.test.ts`.
 4. Document the rule in `docs/spec-notes.md`, marking it as an interpretation
    if SPEC.md implies rather than states it.
+
+An `OFSKIT-*` code follows the same steps, with these differences. None exists
+yet, and no test checks the first two points, so the first one should add that test.
+
+- The severity is `warning`.
+- `specRef` is the SPEC.md section the check relates to.
+- The fixture is named `ofskit-<slug>`.
+- If no `rules/<section>.ts` fits, put the check where the data is. For a missing
+  file that is `loader.ts`, next to `OFS-2-missing-manifest`.
+- Remove "None exist yet" from `docs/spec-notes.md`.
 
 Fixtures are plain files, edited by hand. Each case is a complete small
 factory (`factory.yaml` plus a foreman worker at minimum). If a fixture's
@@ -211,17 +228,18 @@ exact bytes matter (CRLF, invalid UTF-8), add it to `.gitattributes` with
 - Packages publish to npmjs under the `@ofs-kit` organization, which the
   maintainer owns, with `publishConfig.access: "public"` (the organization is on
   the free plan, which allows only public packages). Don't publish to GitHub
-  Packages. The CLI is `@ofs-kit/cli` by choice; the unscoped name `ofs-kit` is
-  not ours, and there is no need to reserve it. Nothing is published yet (#7).
+  Packages. The CLI is `@ofs-kit/cli` by choice; the unscoped name `ofs-kit` was
+  unclaimed in January 2027, and there is no need to reserve it. Nothing is
+  published yet (#7).
 
 ## Before asking for a merge
 
 A human merges every PR. Ask only once all of these hold:
 
-1. **Review.** In Claude Code, run the `pr-review-toolkit:review-pr` skill on the
-   PR. With any other tool, do the same review by hand, as described below. Fix
-   every finding that holds up, in new commits on the PR branch. For a finding
-   you don't fix, say why in the PR.
+1. **Review.** If you have the `pr-review-toolkit:review-pr` skill (a Claude Code
+   plugin), run it on the PR. Otherwise do the same review by hand, as described
+   below. Fix every finding that holds up, in new commits on the PR branch. For
+   a finding you don't fix, say why in the PR.
 2. **Green CI on the final commit.** Wait for CI on the PR's head commit
    after the last push; earlier green runs don't count.
 3. **Review summary in the PR.** Add a comment listing which reviews ran, what
@@ -230,9 +248,9 @@ A human merges every PR. Ask only once all of these hold:
 4. **Up to date.** The PR merges cleanly into the current `main`; if not,
    update the branch (see Git and releases) and repeat steps 2 and 3.
 
-Then ask for the merge, stating the head commit that CI passed on. Merge only
-that exact commit (the GitHub merge API's `sha` parameter), so nothing
-unchecked lands.
+Then ask for the merge, stating the head commit that CI passed on, and wait. If
+the maintainer tells you to do the merge, merge only that exact commit (the
+GitHub merge API's `sha` parameter), so nothing unchecked lands.
 
 **The review without the skill.** Give the diff against `main` to reviewers that
 did not write it: subagents or new sessions with no knowledge of your reasoning,
@@ -266,5 +284,6 @@ applies to documentation-only PRs too, until #13 is settled.
   `docs/spec-notes.md`.
 - Blueprint transitions are natural language decided by the foreman model:
   log every transition decision in run records (M3).
-- Headless runs execute commands without asking: run workers only inside
-  Docker runners (M3).
+- `ofs-kit run` (M3) will execute commands without asking: it must run workers
+  only inside Docker runners. Until then, the manual test runs above go in a
+  disposable container or VM.
