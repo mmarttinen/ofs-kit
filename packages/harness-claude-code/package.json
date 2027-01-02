@@ -1,0 +1,31 @@
+{
+  "name": "@ofs-kit/claude-code",
+  "version": "0.0.0",
+  "description": "Claude Code support for ofs-kit, a toolkit for the Open Factory Spec: compiles a factory to Claude Code agents and skills.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mmarttinen/ofs-kit.git",
+    "directory": "packages/harness-claude-code"
+  },
+  "dependencies": {
+    "@ofs-kit/core": "workspace:*",
+    "yaml": "^2.9.1"
+  }
+}

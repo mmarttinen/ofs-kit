@@ -1,0 +1,98 @@
+schemaVersion: "0.1"
+name: nested
+repositories: []
+workerDefaults:
+  model: m
+blueprint:
+  x-blueprint: 1
+  worker: foreman
+  start:
+    x-start: 1
+    to:
+      - stage: plan
+        when: There is no plan yet.
+        x-edge: 1
+      - stage: outer
+        when: There is a plan.
+  stages:
+    plan:
+      displayName: Plan it
+      description: Decide what to do.
+      worker: foreman
+      outputs: |
+        A plan with:
+        - steps
+
+        and risks.
+      prompt:
+        file: ./stages/plan.md
+        x-prompt: 1
+      gates:
+        always:
+          prompt: Is the plan good?
+          outputs: yes or no
+          x-gate: 1
+        second:
+          when: The plan is expensive.
+          prompt: |
+            Is it worth it?
+            Think of the cost.
+          outputs: yes or no
+      to: outer
+    outer:
+      worker: a
+      description: The outer loop.
+      inputs: The plan.
+      outputs: The result.
+      start:
+        x-inner-start: 1
+        to:
+          - stage: middle
+            when: |
+              The plan says so,
+              in so many words.
+            x-inner-edge: 1
+      stages:
+        middle:
+          worker: b
+          start:
+            to: inner
+          stages:
+            inner:
+              worker: c
+              start:
+                to: work
+              stages:
+                work:
+                  worker: d
+                  prompt: Work.
+                  gates:
+                    deep:
+                      when: The work is risky.
+                      prompt: Go on?
+                      outputs: go or stop
+                  x-stage: 1
+                  to: end
+              to: end
+          to: check
+        check:
+          worker: d
+          inputs: The result.
+          prompt: Check it.
+          to:
+            - stage: middle
+              when: It is wrong.
+              x-to-edge: 1
+            - stage: end
+              when: It is right.
+      to: again
+    again:
+      worker: a
+      start:
+        to: retry
+      stages:
+        retry:
+          worker: a
+          prompt: Try once more.
+          to: end
+      to: end

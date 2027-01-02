@@ -1,0 +1,97 @@
+{
+  "foreman": "foreman",
+  "report": [
+    {
+      "level": "dropped",
+      "setting": "x-blueprint",
+      "message": "The extension key x-blueprint on the blueprint is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-start",
+      "message": "The extension key x-start on the blueprint is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-edge",
+      "message": "The extension key x-edge on the blueprint is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-prompt",
+      "message": "The extension key x-prompt on blueprint stage plan is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-gate",
+      "message": "The extension key x-gate on blueprint stage plan is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-inner-start",
+      "message": "The extension key x-inner-start on blueprint stage outer is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-inner-edge",
+      "message": "The extension key x-inner-edge on blueprint stage outer is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-stage",
+      "message": "The extension key x-stage on blueprint stage work is ignored."
+    },
+    {
+      "level": "dropped",
+      "setting": "x-to-edge",
+      "message": "The extension key x-to-edge on blueprint stage check is ignored."
+    },
+    {
+      "level": "approximate",
+      "setting": "blueprint",
+      "message": "Workers follow the blueprint as written instructions; nothing enforces its stages, transitions or round limits."
+    },
+    {
+      "level": "approximate",
+      "setting": "blueprint.gates",
+      "message": "Gates are instructions to stop and ask you; nothing prevents a worker from going past one."
+    },
+    {
+      "level": "approximate",
+      "setting": "blueprint.gates",
+      "message": "Only the main session can ask you, so the gates of stage work are passed up to it by c."
+    },
+    {
+      "level": "approximate",
+      "setting": "blueprint",
+      "workers": [
+        "a",
+        "b",
+        "c",
+        "foreman"
+      ],
+      "message": "The worker is told which workers it may start, but is not prevented from starting others."
+    },
+    {
+      "level": "approximate",
+      "setting": "blueprint",
+      "workers": [
+        "d"
+      ],
+      "message": "Workers that may not start other workers have no Agent tool, so they also cannot use Claude Code's built-in subagents."
+    },
+    {
+      "level": "approximate",
+      "setting": "worker prompt",
+      "workers": [
+        "foreman"
+      ],
+      "message": "The foreman's prompt replaces Claude Code's own system prompt in the main session. Your CLAUDE.md files still reach every worker."
+    },
+    {
+      "level": "action",
+      "setting": "blueprint",
+      "message": "Workers start other workers here, 4 layers deep. Claude Code allows 3 by default: set CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH to at least 4."
+    }
+  ]
+}

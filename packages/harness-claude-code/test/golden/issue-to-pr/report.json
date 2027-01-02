@@ -1,0 +1,95 @@
+{
+  "foreman": "foreman",
+  "report": [
+    {
+      "level": "dropped",
+      "setting": "runner",
+      "workers": [
+        "foreman",
+        "implementer",
+        "reviewer",
+        "triager"
+      ],
+      "message": "The runner linux is not used: workers run wherever you start Claude Code, with no sandbox of their own."
+    },
+    {
+      "level": "dropped",
+      "setting": "automations",
+      "message": "Not compiled: issue-labeled, weekday-sweep."
+    },
+    {
+      "level": "approximate",
+      "setting": "skills",
+      "workers": [
+        "reviewer"
+      ],
+      "message": "The skill review-checklist belongs to one worker, but Claude Code shows it (as review-checklist) to all of them."
+    },
+    {
+      "level": "approximate",
+      "setting": "blueprint",
+      "message": "Workers follow the blueprint as written instructions; nothing enforces its stages, transitions or round limits."
+    },
+    {
+      "level": "approximate",
+      "setting": "blueprint.gates",
+      "message": "Gates are instructions to stop and ask you; nothing prevents a worker from going past one."
+    },
+    {
+      "level": "approximate",
+      "setting": "blueprint",
+      "workers": [
+        "foreman",
+        "implementer"
+      ],
+      "message": "The worker is told which workers it may start, but is not prevented from starting others."
+    },
+    {
+      "level": "approximate",
+      "setting": "harness.reasoningLevel",
+      "workers": [
+        "reviewer",
+        "triager"
+      ],
+      "message": "With no reasoning level of its own, the worker takes on that of the worker that starts it, if that one has any."
+    },
+    {
+      "level": "approximate",
+      "setting": "blueprint",
+      "workers": [
+        "reviewer",
+        "triager"
+      ],
+      "message": "Workers that may not start other workers have no Agent tool, so they also cannot use Claude Code's built-in subagents."
+    },
+    {
+      "level": "approximate",
+      "setting": "worker prompt",
+      "workers": [
+        "foreman"
+      ],
+      "message": "The foreman's prompt replaces Claude Code's own system prompt in the main session. Your CLAUDE.md files still reach every worker."
+    },
+    {
+      "level": "action",
+      "setting": "blueprint",
+      "message": "Workers start other workers here, 2 layers deep. Claude Code allows that by default, but if CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH is set, it must be at least 2."
+    },
+    {
+      "level": "action",
+      "setting": "secrets",
+      "workers": [
+        "foreman",
+        "implementer",
+        "reviewer",
+        "triager"
+      ],
+      "message": "Set GITHUB_TOKEN in the environment you start Claude Code from. Every worker can read the whole environment."
+    },
+    {
+      "level": "action",
+      "setting": "repositories",
+      "message": "Compile checks out nothing. Start Claude Code in your own checkout of this repository: github:your-org/your-repo."
+    }
+  ]
+}

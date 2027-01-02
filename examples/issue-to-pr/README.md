@@ -44,6 +44,12 @@ The shared skill `pull-requests` sets the branch and pull request conventions. T
 2. Replace `your-org/your-repo` with your repository in `factory.yaml` and in the `requiredRepos` of the triager, implementer and reviewer.
 3. Provide the secret named `GITHUB_TOKEN` to runs. The model credentials come from the environment (`auth.source: environment`).
 4. Create a `factory` label in the repository.
+5. Compile it into the repository, then start it there:
+   ```sh
+   ofs-kit compile <dir> --out <repo>
+   cd <repo> && claude --agent foreman "Take issue #7 through the blueprint."
+   ```
+   The automations are not compiled yet, so you start each issue by hand.
 
 Check your copy with `ofs-kit validate <dir>`. Until the CLI is published, build
-ofs-kit and run `node packages/cli/dist/bin.js validate <dir>`.
+ofs-kit and run `node packages/cli/dist/bin.js` in place of `ofs-kit`.

@@ -1,5 +1,5 @@
-import { posix } from "node:path";
 import { diag, type Diagnostic } from "../diagnostics.js";
+import { promptFilePath } from "../prompts.js";
 import type { PathSegment } from "../source.js";
 import { at, edgeTargets, isObj, isStr, type Obj, type RuleContext } from "./context.js";
 
@@ -34,9 +34,8 @@ export function blueprintRules(ctx: RuleContext): Diagnostic[] {
     }
     const prompt = s.data.prompt;
     if (isObj(prompt) && isStr(prompt.file)) {
-      const rel = posix.normalize(prompt.file.replace(/\\/g, "/"));
-      const inside = !posix.isAbsolute(rel) && rel !== ".." && !rel.startsWith("../");
-      if (!inside) {
+      const rel = promptFilePath(prompt.file);
+      if (rel === undefined) {
         out.push(diag("OFS-5.3-prompt-file-missing", `Prompt file "${prompt.file}" is outside the factory root`, at(file, [...s.path, "prompt", "file"])));
       } else if (!ctx.raw.files.has(rel)) {
         out.push(diag("OFS-5.3-prompt-file-missing", `Prompt file "${prompt.file}" does not exist (symlinks are not followed)`, at(file, [...s.path, "prompt", "file"])));
