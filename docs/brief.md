@@ -4,8 +4,10 @@
 > schemas, those win; for current conventions and status, see
 > [`AGENTS.md`](../AGENTS.md) and [`spec-notes.md`](spec-notes.md).
 > Decisions made since: the CLI publishes as `@ofs-kit/cli` (command
-> `ofs-kit`), and M1's "every Warp example factory passes" criterion is under
-> review because those examples use the older `v1alpha1` format.
+> `ofs-kit`), the mapping table below is superseded by
+> [`claude-code.md`](claude-code.md), and M1's "every Warp example factory
+> passes" criterion is under review because those examples use the older
+> `v1alpha1` format.
 
 # ofs-kit: project brief
 

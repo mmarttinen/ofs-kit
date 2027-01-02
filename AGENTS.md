@@ -5,6 +5,11 @@ almost entirely by agents, so keep this file accurate: when you change a
 workflow, a convention or a command described here, update this file in the
 same PR.
 
+It is written for any agent, whatever the tool or model. What a later agent
+needs to know belongs in this repository, an issue or a pull request, not in
+your tool's private memory. `CLAUDE.md` only imports this file; don't add
+instructions there.
+
 ## What ofs-kit is
 
 A toolkit for the [Open Factory Spec](https://github.com/warpdotdev/open-factory-spec)
@@ -18,10 +23,27 @@ intake beyond GitHub, and runners other than Linux Docker.
 
 Roadmap (each milestone ends with an npm release):
 
-1. **M1 Validate:** loader, schemas, cross-file rules, `validate`, `init`. *In progress.*
-2. **M2 Compile:** Claude Code agents and skills, fidelity report, GitHub Actions workflows. *In progress: all but the workflows.*
-3. **M3 Run:** Claude Agent SDK harness, Blueprint state machine, gates with resume, Docker runners, run records.
-4. **M4 Measure:** scorers and benchmark suites.
+1. **M1 Validate:** loader, schemas, cross-file rules, `validate`, `init`. *In progress: `init` and the release are left (#5, #6, #7).*
+2. **M2 Compile:** Claude Code agents and skills, fidelity report, GitHub Actions workflows. *In progress: all but the workflows (#15).*
+3. **M3 Run:** Claude Agent SDK harness, Blueprint state machine, gates with resume, Docker runners, run records (#16).
+4. **M4 Measure:** scorers and benchmark suites (#17).
+
+## Picking up work
+
+- The backlog is the repository's
+  [GitHub issues](https://github.com/mmarttinen/ofs-kit/issues). Each one states
+  its scope and when it is done; the milestone issues also list what is left and
+  what has been verified. Where an issue and `docs/brief.md` disagree, the issue
+  is newer.
+- Merged pull requests hold the reasoning behind the code: what was decided, what
+  the review found, and what was left open. Read the one that added the code you
+  are changing (`git log --first-parent main`).
+- Some issues need a decision from the maintainer and say so (#5 and #14, for
+  example). Ask; don't decide for them. Publishing to npm, repository settings
+  and merging are also theirs to do or approve.
+- When you leave something for later, open an issue for it. A note in a pull
+  request comment gets lost.
+- When a PR finishes part of an issue, update the issue's status.
 
 ## Source of truth
 
@@ -33,26 +55,40 @@ Roadmap (each milestone ends with an npm release):
   it before touching validation.
 - Never invent OFS fields. ofs-kit-only settings go under the `x-ofs-kit`
   extension key.
-- `docs/brief.md` is the original project brief: the Claude Code mapping
-  table, CLI commands and milestone done criteria. It is planning context,
-  kept verbatim and not updated; this file and the spec win over it.
+- `docs/claude-code.md` is the current mapping from OFS to Claude Code.
+- `docs/brief.md` is the original project brief: planned CLI commands and
+  milestone done criteria. It is planning context, kept verbatim and not
+  updated; this file, the issues and the spec win over it. Its Claude Code
+  mapping table is superseded by `docs/claude-code.md`: the foreman is not a
+  `CLAUDE.md` section, and nothing is written to `.mcp.json`.
 - To move the spec pin: update the submodule, run `pnpm test`, and record any
   new rules or disagreements in `docs/spec-notes.md`.
 
 ## Commands
+
+Needs Node.js 22 or later and the pnpm version in `package.json`
+(`corepack enable` provides it).
 
 ```sh
 git submodule update --init   # needed once; the build reads the vendored schemas
 pnpm install
 pnpm build                    # copies schemas into packages/core/schemas, then tsc -b
 pnpm typecheck                # project build + tests (tsconfig.test.json)
-pnpm test                     # vitest, all packages
+pnpm test                     # vitest, all packages; build first (see below)
+pnpm vitest run packages/core -t "<name>"      # some of the tests
 node packages/cli/dist/bin.js validate <dir>   # try the CLI after a build
 node packages/cli/dist/bin.js compile examples/issue-to-pr --out <repo>
 ```
 
 Run `pnpm build`, `pnpm typecheck` and `pnpm test` before every commit. CI
-runs the same three.
+runs the same three, in that order.
+
+**Build before you test.** The CLI and harness tests import `@ofs-kit/core` and
+`@ofs-kit/claude-code` from `dist/`. Without a build they fail to load; after an
+edit without a rebuild they test the old code, and can pass when they should not.
+
+There is no linter or formatter. Follow `.editorconfig` and the code around you.
+One loader test is skipped when you run as root; CI runs it.
 
 ## Layout
 
@@ -107,7 +143,18 @@ in `docs/spec-notes.md` §4; fixtures with a `resolved.json` pin them.
   a real `.claude/` here: Claude Code would load it when working in this repository.
 - The tests do not run Claude Code. When a change affects how agents behave, also
   compile `examples/issue-to-pr` into a throwaway repository and run it, with no
-  access to real GitHub credentials.
+  access to real GitHub credentials:
+  - This needs the `claude` CLI and model access, whichever agent you are. If you
+    can't run it, say so in the PR.
+  - Give the repository a local bare remote, and put a fake `gh` first on `PATH`
+    that serves one issue and records what it is asked to post. None is checked in.
+  - Start it with `claude --agent foreman`, or `claude -p --agent foreman` without
+    a terminal. Answer the `plan_approval` gate yourself.
+  - Nested scopes need workers that can start workers. Check that
+    `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` is not set to 1, as some hosted
+    environments do.
+  - Report in the PR what ran, on which Claude Code version, and what the runs did
+    not cover. PR #19 is an example.
 
 ## Adding or changing a validation rule
 
@@ -152,28 +199,55 @@ exact bytes matter (CRLF, invalid UTF-8), add it to `.gitattributes` with
   onto `main` and push with `--force-with-lease`, or merge `main` into it.
   Never rewrite someone else's branch or anything already on `main`.
   `git log --first-parent main` shows one line per merged PR.
-- A change to a published package needs a changeset (`pnpm changeset`).
-- Packages publish to npmjs under the `@ofs-kit` organization, with
-  `publishConfig.access: "public"` (the organization is on the free plan).
-  Don't publish to GitHub Packages.
+- GitHub enforces pull requests and merge commits on `main`, but does not require
+  CI to pass (#12). Check CI yourself.
+- PR descriptions have a summary, what is not included, and a test plan that
+  shows what was actually run.
+- Agents post from the maintainer's GitHub account. End each PR, issue and comment
+  with a line naming the tool that wrote it.
+- A change to a published package needs a changeset. `pnpm changeset` is
+  interactive; you can write the file in `.changeset/` by hand instead, in the
+  format of the ones there.
+- Packages publish to npmjs under the `@ofs-kit` organization, which the
+  maintainer owns, with `publishConfig.access: "public"` (the organization is on
+  the free plan, which allows only public packages). Don't publish to GitHub
+  Packages. The CLI is `@ofs-kit/cli` by choice; the unscoped name `ofs-kit` is
+  not ours, and there is no need to reserve it. Nothing is published yet (#7).
 
 ## Before asking for a merge
 
 A human merges every PR. Ask only once all of these hold:
 
-1. **Review.** Run the `review-pr` skill (`pr-review-toolkit:review-pr` in
-   Claude Code) on the PR. Fix every finding that holds up, in new commits
-   on the PR branch. For a finding you don't fix, say why in the PR.
+1. **Review.** In Claude Code, run the `pr-review-toolkit:review-pr` skill on the
+   PR. With any other tool, do the same review by hand, as described below. Fix
+   every finding that holds up, in new commits on the PR branch. For a finding
+   you don't fix, say why in the PR.
 2. **Green CI on the final commit.** Wait for CI on the PR's head commit
    after the last push; earlier green runs don't count.
-3. **Review summary in the PR.** Add a comment listing what the review found,
-   what was fixed (with commit hashes) and what was left, and why.
+3. **Review summary in the PR.** Add a comment listing which reviews ran, what
+   they found, what was fixed (with commit hashes) and what was left, and why.
+   The comment on PR #4 is an example.
 4. **Up to date.** The PR merges cleanly into the current `main`; if not,
    update the branch (see Git and releases) and repeat steps 2 and 3.
 
 Then ask for the merge, stating the head commit that CI passed on. Merge only
 that exact commit (the GitHub merge API's `sha` parameter), so nothing
 unchecked lands.
+
+**The review without the skill.** Give the diff against `main` to reviewers that
+did not write it: subagents or new sessions with no knowledge of your reasoning,
+or a separate pass of your own if you have neither. Cover each of these that
+applies to the PR, and say in the summary which ones you skipped:
+
+- **Code:** bugs, and breaches of this file or the spec.
+- **Tests:** behaviour that could break without a test failing. Break the code on
+  purpose and see whether a test notices.
+- **Errors:** failures that are swallowed, misreported or blamed on the wrong thing.
+- **Types:** new types that allow states that cannot happen.
+- **Comments and docs:** claims that the code does not bear out.
+
+Reproduce a finding before you fix it; reviewers are sometimes wrong. The checklist
+applies to documentation-only PRs too, until #13 is settled.
 
 ## Branding and licensing
 
